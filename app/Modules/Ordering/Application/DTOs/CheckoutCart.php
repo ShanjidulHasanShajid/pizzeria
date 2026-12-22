@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Ordering\Application\DTOs;
 
 use App\Modules\Shared\Domain\ValueObjects\Money;
-use App\Modules\Shared\Domain\ValueObjects\Quantity;
 
 /**
  * The cart of this visitor, priced at this moment.
@@ -39,19 +38,15 @@ final readonly class CheckoutCart
         $subtotal = Money::zero();
 
         foreach ($this->lines as $line) {
-            if ($line->unitPrice !== null) {
-                $subtotal = $subtotal->add($line->unitPrice->multiply(Quantity::of($line->quantity)));
-            }
+            $subtotal = $subtotal->add($line->lineTotal() ?? Money::zero());
         }
 
         return $subtotal;
     }
 
-    /**
-     * @return list<int> one for every line
-     */
-    public function leadMinutes(): array
+    /** The slowest item decides. Items from stock have 0. */
+    public function longestLeadMinutes(): int
     {
-        return array_map(fn (CheckoutCartLine $line): int => $line->leadMinutes, $this->lines);
+        return array_reduce($this->lines, fn (int $longest, CheckoutCartLine $line): int => max($longest, $line->leadMinutes), 0);
     }
 }

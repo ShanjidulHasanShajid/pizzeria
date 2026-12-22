@@ -213,7 +213,6 @@ final class EloquentAdminCatalogQuery implements AdminCatalogQuery
             slug: $product->slug,
             shortDescription: $product->short_description,
             description: $product->description,
-            leadTimeClass: $product->lead_time_class,
             leadTimeMinutes: $product->lead_time_minutes,
             isNew: $product->is_new,
             isHot: $product->is_hot,

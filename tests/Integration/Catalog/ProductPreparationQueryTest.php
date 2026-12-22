@@ -17,7 +17,7 @@ beforeEach(function (): void {
 
 it('gives kitchen station and lead time of several products with one query', function (): void {
     $pizza = ($this->product)('Oven', 25);
-    $cake = ($this->product)('Desserts', 1440);
+    $cake = ($this->product)('Desserts', 0);
     DB::enableQueryLog();
 
     $preparations = $this->query->byIds([$pizza->id, $cake->id, 424242]);
@@ -26,7 +26,7 @@ it('gives kitchen station and lead time of several products with one query', fun
         ->and($preparations)->toHaveCount(2)
         ->and($preparations[$pizza->id]->kitchenStation)->toBe('Oven')
         ->and($preparations[$pizza->id]->leadMinutes)->toBe(25)
-        ->and($preparations[$cake->id]->leadMinutes)->toBe(1440);
+        ->and($preparations[$cake->id]->leadMinutes)->toBe(0);
 });
 
 it('also knows hidden and deleted products', function (): void {

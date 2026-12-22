@@ -28,13 +28,10 @@ final class TimeSlots
         return $now->setTime(0, 0)->modify(sprintf('+%d days', self::DAYS));
     }
 
-    /**
-     * @param  list<int>  $leadMinutes  of every item in the cart
-     */
-    public function available(DateTimeImmutable $now, array $leadMinutes, OpeningPlan $plan): AvailableTimes
+    public function available(DateTimeImmutable $now, int $leadMinutes, OpeningPlan $plan): AvailableTimes
     {
-        $ready = $now->modify(sprintf('+%d minutes', max([0, ...$leadMinutes])));
-        $handover = $plan->afterPreparation(...$leadMinutes);
+        $ready = $now->modify("+{$leadMinutes} minutes");
+        $handover = $plan->afterPreparation($leadMinutes);
         $earliest = $handover->nextOpenMoment($ready);
         $end = $this->end($now);
 

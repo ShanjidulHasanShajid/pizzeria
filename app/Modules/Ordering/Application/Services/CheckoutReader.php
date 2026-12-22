@@ -89,7 +89,7 @@ final class CheckoutReader
         $now = $this->clock->now();
         $plan = $this->schedule->plan($branch->id, $now, $this->timeSlots->end($now));
 
-        return $this->timeSlots->available($now, $cart->leadMinutes(), $plan);
+        return $this->timeSlots->available($now, $cart->longestLeadMinutes(), $plan);
     }
 
     private function totals(CheckoutCart $cart, ?DeliveryZone $zone, VatRule $vatRule): OrderTotals

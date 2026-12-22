@@ -16,7 +16,6 @@ use App\Modules\Catalog\Application\UseCases\Products\RestoreProduct;
 use App\Modules\Catalog\Application\UseCases\Products\ToggleProductAvailability;
 use App\Modules\Catalog\Application\UseCases\Products\ToggleProductPublished;
 use App\Modules\Catalog\Application\UseCases\Products\UpdateProduct;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Presentation\Http\Controllers\Admin\Concerns\RunsCatalogActions;
 use App\Modules\Catalog\Presentation\Http\Requests\ProductRequest;
@@ -144,7 +143,7 @@ final class ProductController
     }
 
     /**
-     * @return array{categories: array<int, string>, sizeTiers: array<int, string>, tags: array<int, string>, leadTimeClasses: array<string, string>}
+     * @return array{categories: array<int, string>, sizeTiers: array<int, string>, tags: array<int, string>}
      */
     private function formOptions(AdminCatalogQuery $query): array
     {
@@ -154,17 +153,10 @@ final class ProductController
             $sizeTiers[$sizeTier->id] = $sizeTier->name.($sizeTier->isActive ? '' : ' (inactive)');
         }
 
-        $leadTimeClasses = [];
-
-        foreach (LeadTimeClass::cases() as $class) {
-            $leadTimeClasses[$class->value] = $class->label();
-        }
-
         return [
             'categories' => $this->categoryOptions($query),
             'sizeTiers' => $sizeTiers,
             'tags' => $this->tagOptions($query),
-            'leadTimeClasses' => $leadTimeClasses,
         ];
     }
 

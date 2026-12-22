@@ -27,7 +27,7 @@ final class MenuSeeder extends Seeder
 
     private function sides(): void
     {
-        $fried = LeadTime::madeToOrder(15);
+        $fried = LeadTime::ofMinutes(15);
         $bread = ['veg', 'contains-gluten', 'contains-dairy'];
         $chicken = ['non-veg', 'halal'];
 
@@ -54,8 +54,8 @@ final class MenuSeeder extends Seeder
         $this->menu->add('pasta', 'Spaghetti Bolognese', 'Slow-cooked beef ragu.', [['Regular', 460, null], ['Family', 1150, null]], $meat);
         $this->menu->add('pasta', 'Penne Arrabbiata', 'Penne in a spicy tomato and garlic sauce.', [['Regular', 420, null], ['Family', 1050, null]], ['veg', 'spicy', 'contains-gluten']);
         $this->menu->add('pasta', 'Creamy Chicken Pasta', 'Penne with chicken in a garlic cream sauce.', [['Regular', 480, null], ['Family', 1200, null]], $meat);
-        $this->menu->add('pasta', 'Baked Pasta', 'Pasta baked under bubbling cheese.', [['Regular', 520, null], ['Family', 1290, null]], $meat, LeadTime::madeToOrder(25));
-        $this->menu->add('pasta', 'Beef Lasagna', 'Layers of pasta, beef ragu and bechamel.', [['Regular', 590, null], ['Family', 1450, null]], $meat, LeadTime::madeToOrder(35));
+        $this->menu->add('pasta', 'Baked Pasta', 'Pasta baked under bubbling cheese.', [['Regular', 520, null], ['Family', 1290, null]], $meat, LeadTime::ofMinutes(25));
+        $this->menu->add('pasta', 'Beef Lasagna', 'Layers of pasta, beef ragu and bechamel.', [['Regular', 590, null], ['Family', 1450, null]], $meat, LeadTime::ofMinutes(35));
     }
 
     private function burgersAndSandwiches(): void
@@ -71,7 +71,7 @@ final class MenuSeeder extends Seeder
 
     private function salads(): void
     {
-        $fresh = LeadTime::madeToOrder(10);
+        $fresh = LeadTime::ofMinutes(10);
 
         $this->menu->add('salads', 'Caesar Salad', 'Romaine, croutons, parmesan and Caesar dressing.', [['Regular', 320, null], ['Large', 480, null]], ['contains-dairy', 'contains-gluten'], $fresh);
         $this->menu->add('salads', 'Greek Salad', 'Tomato, cucumber, olives and feta.', [['Regular', 300, null], ['Large', 450, null]], ['veg', 'contains-dairy'], $fresh);
@@ -80,25 +80,25 @@ final class MenuSeeder extends Seeder
 
     private function desserts(): void
     {
-        $ready = LeadTime::madeToOrder(5);
+        $ready = LeadTime::ofMinutes(5);
         $sweet = ['veg', 'contains-dairy', 'contains-gluten'];
 
         $this->menu->add('desserts', 'Chocolate Brownie', 'Fudgy brownie with walnuts.', [['1 pc', 180, null], ['4 pcs', 650, null]], [...$sweet, 'contains-nuts'], $ready);
-        $this->menu->add('desserts', 'Chocolate Lava Cake', 'Warm cake with a molten centre.', [['1 pc', 280, null]], $sweet, LeadTime::madeToOrder(15), isHot: true);
+        $this->menu->add('desserts', 'Chocolate Lava Cake', 'Warm cake with a molten centre.', [['1 pc', 280, null]], $sweet, LeadTime::ofMinutes(15), isHot: true);
         $this->menu->add('desserts', 'New York Cheesecake', 'Creamy baked cheesecake.', [['Slice', 350, null]], $sweet, $ready);
-        // Whole cakes need notice, so they are their own products with their own lead time.
-        $this->menu->add('desserts', 'Celebration Cheesecake', 'A whole cheesecake for 8.', [['Whole (8 slices)', 2400, null]], $sweet, LeadTime::sameDay(180));
+        // Whole cakes are sold from stock: when the last one is gone, the admin switches the cake off.
+        $this->menu->add('desserts', 'Celebration Cheesecake', 'A whole cheesecake for 8.', [['Whole (8 slices)', 2400, null]], $sweet, LeadTime::fromStock());
         $this->menu->add('desserts', 'Tiramisu', 'Coffee-soaked sponge and mascarpone.', [['Cup', 380, null]], $sweet, $ready);
-        $this->menu->add('desserts', 'Tiramisu Tray', 'A family tray of tiramisu.', [['Whole tray', 2600, null]], $sweet, LeadTime::nextDay(1440));
+        $this->menu->add('desserts', 'Tiramisu Tray', 'A family tray of tiramisu.', [['Whole tray', 2600, null]], $sweet, LeadTime::fromStock());
         $this->menu->add('desserts', 'Cookies', 'Chocolate-chip cookies, baked today.', [['3 pcs', 180, null], ['6 pcs', 340, null], ['12 pcs', 650, null]], $sweet, $ready);
         $this->menu->add('desserts', 'Ice Cream', 'Vanilla, chocolate or strawberry.', [['1 scoop', 120, null], ['2 scoops', 220, null], ['3 scoops', 300, null]], ['veg', 'contains-dairy'], $ready);
-        $this->menu->add('desserts', 'Cinnamon Sticks', 'Sweet dough sticks with cinnamon sugar.', [['8 pcs', 260, null]], $sweet, LeadTime::madeToOrder(15));
+        $this->menu->add('desserts', 'Cinnamon Sticks', 'Sweet dough sticks with cinnamon sugar.', [['8 pcs', 260, null]], $sweet, LeadTime::ofMinutes(15));
         $this->menu->add('desserts', 'Dessert Pizza', 'Chocolate, banana and marshmallow on a sweet base.', $this->menu->sized(450, 790, 1150), $sweet);
     }
 
     private function drinks(): void
     {
-        $quick = LeadTime::madeToOrder(5);
+        $quick = LeadTime::ofMinutes(5);
 
         foreach (['Coca-Cola', 'Pepsi', 'Sprite', 'Fanta', '7Up'] as $softDrink) {
             $this->menu->add('soft-drinks', $softDrink, 'Chilled soft drink.', [['250 ml', 50, null], ['500 ml', 70, null], ['1.5 L', 130, null]], ['veg'], $quick);

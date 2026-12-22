@@ -44,16 +44,22 @@ final readonly class OpeningPlan
 
     /**
      * When food can be handed over: the kitchen starts at the opening, so the first moment of every
-     * period is opening + lead time (owner-decided 2026-12-22). What takes longer than the whole
-     * period was made before it, so it does not move the first moment.
+     * period is opening + lead time (owner-decided 2026-12-22). A period that is over before
+     * anything is ready is left out.
      */
-    public function afterPreparation(int ...$leadMinutes): self
+    public function afterPreparation(int $leadMinutes): self
     {
-        return new self(array_map(function (OpenPeriod $period) use ($leadMinutes): OpenPeriod {
-            $fitting = array_filter($leadMinutes, fn (int $minutes): bool => $minutes < $period->minutes());
+        $periods = [];
 
-            return new OpenPeriod($period->from->modify(sprintf('+%d minutes', max([0, ...$fitting]))), $period->to);
-        }, $this->periods));
+        foreach ($this->periods as $period) {
+            $first = $period->from->modify("+{$leadMinutes} minutes");
+
+            if ($first < $period->to) {
+                $periods[] = new OpenPeriod($first, $period->to);
+            }
+        }
+
+        return new self($periods);
     }
 
     public function isOpenAt(DateTimeImmutable $moment): bool

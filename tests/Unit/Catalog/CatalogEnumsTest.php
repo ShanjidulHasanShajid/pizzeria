@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 
 it('stores the values the database expects', function (): void {
     expect(array_column(ProductType::cases(), 'value'))->toBe(['standard', 'builder', 'combo'])
-        ->and(array_column(LeadTimeClass::cases(), 'value'))->toBe(['made_to_order', 'same_day', 'next_day'])
         ->and(array_column(TagType::cases(), 'value'))->toBe(['dietary', 'allergen', 'flavour']);
 });
 
@@ -25,7 +23,7 @@ it('asks for a size tier on every builder variant', function (): void {
 });
 
 it('has a label for every case', function (): void {
-    $cases = [...ProductType::cases(), ...LeadTimeClass::cases(), ...TagType::cases()];
+    $cases = [...ProductType::cases(), ...TagType::cases()];
 
     foreach ($cases as $case) {
         expect($case->label())->not->toBe('');

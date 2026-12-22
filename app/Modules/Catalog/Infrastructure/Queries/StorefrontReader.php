@@ -8,7 +8,6 @@ use App\Modules\Catalog\Application\DTOs\CategoryNode;
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\TagBadge;
 use App\Modules\Catalog\Application\Ports\ProductOptions;
-use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category as CategoryModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Product as ProductModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductVariant as ProductVariantModel;
@@ -178,7 +177,6 @@ final class StorefrontReader
         $available = $variants->where('is_available', true);
         // "from" price: the cheapest available variant; when none is available, the cheapest one.
         $priced = $available->isNotEmpty() ? $available : $variants;
-        $leadTime = LeadTime::of($product->lead_time_class, $product->lead_time_minutes);
         $image = $product->mainImage;
 
         return new ProductCard(
@@ -194,8 +192,6 @@ final class StorefrontReader
             tags: $this->tagBadges($product),
             isNew: $product->is_new,
             isHot: $product->is_hot,
-            leadTimeLabel: $leadTime->label(),
-            leadTimeClass: $product->lead_time_class,
             isAvailable: $product->is_available && $available->isNotEmpty(),
             hasOptions: $hasOptions,
             onlyVariantId: $variants->count() === 1 ? $variants->first()->id : null,

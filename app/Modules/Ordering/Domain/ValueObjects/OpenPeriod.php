@@ -21,11 +21,6 @@ final readonly class OpenPeriod
         }
     }
 
-    public function minutes(): int
-    {
-        return intdiv($this->to->getTimestamp() - $this->from->getTimestamp(), 60);
-    }
-
     public function contains(DateTimeImmutable $moment): bool
     {
         return $moment >= $this->from && $moment < $this->to;

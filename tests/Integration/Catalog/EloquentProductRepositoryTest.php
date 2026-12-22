@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Entities\Variant;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Repositories\ProductRepository;
 use App\Modules\Catalog\Domain\ValueObjects\ImagePath;
@@ -34,7 +33,7 @@ function unsavedPizza(int $categoryId, array $sizeTierIds, string $slug = 'margh
         categoryId: $categoryId,
         name: 'Margherita',
         slug: Slug::fromString($slug),
-        leadTime: LeadTime::madeToOrder(20),
+        leadTime: LeadTime::ofMinutes(20),
         firstVariant: Variant::create('Personal', Money::fromTaka('450'), SortOrder::fromInt(10), sizeTierId: $sizeTierIds[0]),
         sort: SortOrder::fromInt(10),
         shortDescription: 'Tomato, mozzarella, basil.',
@@ -82,7 +81,7 @@ it('keeps a gift box a gift box', function (): void {
         categoryId: $this->categoryId,
         name: 'Birthday Box',
         slug: Slug::fromString('birthday-box'),
-        leadTime: LeadTime::nextDay(1440),
+        leadTime: LeadTime::fromStock(),
         firstVariant: Variant::create('Box', Money::fromTaka('2500'), SortOrder::first()),
         sort: SortOrder::first(),
     );
@@ -92,7 +91,7 @@ it('keeps a gift box a gift box', function (): void {
 
     expect($loaded->type())->toBe(ProductType::Combo)
         ->and($loaded->isGiftable())->toBeTrue()
-        ->and($loaded->leadTime()->leadTimeClass())->toBe(LeadTimeClass::NextDay);
+        ->and($loaded->leadTime()->minutes())->toBe(0);
 });
 
 it('updates the same rows when a saved product changes', function (): void {

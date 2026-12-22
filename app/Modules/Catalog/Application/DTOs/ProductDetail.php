@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 
 /**
@@ -29,7 +28,6 @@ final readonly class ProductDetail
         public string $categoryName,
         public string $categorySlug,
         public string $leadTimeLabel,
-        public LeadTimeClass $leadTimeClass,
         public bool $isNew,
         public bool $isHot,
         public bool $isGiftable,

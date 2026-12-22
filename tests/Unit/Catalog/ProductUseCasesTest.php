@@ -29,7 +29,6 @@ use App\Modules\Catalog\Domain\Entities\ProductImage;
 use App\Modules\Catalog\Domain\Entities\SizeTier;
 use App\Modules\Catalog\Domain\Entities\Tag;
 use App\Modules\Catalog\Domain\Entities\Variant;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 use App\Modules\Catalog\Domain\Exceptions\RestoreBlocked;
@@ -68,7 +67,6 @@ function productForm(array $changes = []): ProductFormInput
         'slug' => null,
         'shortDescription' => 'Tomato and mozzarella.',
         'description' => null,
-        'leadTimeClass' => LeadTimeClass::MadeToOrder,
         'leadTimeMinutes' => 20,
         'isNew' => false,
         'isHot' => false,
@@ -188,7 +186,6 @@ describe('updating', function (): void {
         ($this->update)($id, [
             'categoryId' => 2,
             'name' => 'Margherita Classic',
-            'leadTimeClass' => LeadTimeClass::SameDay,
             'leadTimeMinutes' => 180,
             'isNew' => true,
             'isPublished' => false,
@@ -202,7 +199,7 @@ describe('updating', function (): void {
         expect($product->name())->toBe('Margherita Classic')
             ->and($product->slug()->value())->toBe('margherita')
             ->and($product->categoryId())->toBe(2)
-            ->and($product->leadTime()->leadTimeClass())->toBe(LeadTimeClass::SameDay)
+            ->and($product->leadTime()->minutes())->toBe(180)
             ->and($product->badges()->isNew())->toBeTrue()
             ->and($product->isPublished())->toBeFalse()
             ->and($product->isAvailable())->toBeFalse()

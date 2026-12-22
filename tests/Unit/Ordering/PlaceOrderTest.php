@@ -245,11 +245,16 @@ describe('refusing', function (): void {
     })->with(['none' => '', 'nonsense' => 'now', 'too early' => '2026-11-26 12:00', 'closed' => '2026-11-27 03:00', 'too far' => '2026-12-10 12:00']);
 
     it('waits for the slowest item', function (): void {
-        $this->cart->lines[] = new CheckoutCartLine(13, 'Cake', 'Whole', 'Desserts', [], null, 1, Money::fromTaka(100), 1440, null);
+        $this->cart->lines[] = new CheckoutCartLine(13, 'Party tray', 'Whole', 'Oven', [], null, 1, Money::fromTaka(100), 180, null);
 
-        expect(array_keys(($this->refused)()))->toBe(['time']);
-        expect(array_keys(($this->refused)(['choices' => new CheckoutChoices(OrderType::Delivery, null, $this->zoneId, '2026-11-26 18:30')])))->toBe(['time']);
-        expect(($this->quote)($this->delivery)->times?->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-27 12:00');
+        expect(array_keys(($this->refused)(['choices' => new CheckoutChoices(OrderType::Delivery, null, $this->zoneId, '2026-11-26 14:30')])))->toBe(['time']);
+        expect(($this->quote)($this->delivery)->times?->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-26 15:00');
+    });
+
+    it('lets an item from stock wait for nothing', function (): void {
+        $this->cart->lines = [new CheckoutCartLine(13, 'Cake', 'Whole', 'Desserts', [], null, 1, Money::fromTaka(500), 0, null)];
+
+        expect(($this->quote)($this->delivery)->times?->earliest?->format('Y-m-d H:i'))->toBe('2026-11-26 12:00');
     });
 
     it('reports everything that is wrong together', function (): void {

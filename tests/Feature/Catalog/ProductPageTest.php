@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category as CategoryModel;
@@ -20,7 +19,7 @@ beforeEach(function (): void {
 it('shows a product with its details', function (): void {
     $product = ($this->product)([
         'short_description' => 'Tomato and basil.', 'description' => "First line.\n<script>alert(1)</script>",
-        'is_new' => true, 'lead_time_class' => LeadTimeClass::MadeToOrder,
+        'is_new' => true, 'lead_time_minutes' => 25,
     ]);
     $product->tags()->attach(TagModel::factory()->create(['name' => 'Vegetarian', 'slug' => 'vegetarian', 'type' => TagType::Dietary]));
 
@@ -32,7 +31,14 @@ it('shows a product with its details', function (): void {
         ->assertSee('href="'.url('/tags/vegetarian').'"', false)
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertSeeLivewire('customization.product-configurator')
+        ->assertSee('Ready in about 25 min')
         ->assertSee('Add to cart');
+});
+
+it('says that an item from stock is ready', function (): void {
+    ($this->product)(['lead_time_minutes' => 0]);
+
+    $this->get('/product/margherita')->assertSee('Ready now');
 });
 
 it('shows the path of a sub-category', function (): void {

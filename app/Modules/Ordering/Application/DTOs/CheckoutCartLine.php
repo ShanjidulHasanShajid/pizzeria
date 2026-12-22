@@ -6,6 +6,7 @@ namespace App\Modules\Ordering\Application\DTOs;
 
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shared\Domain\ValueObjects\Quantity;
 
 /**
  * One line of the cart with the price of this moment, and what the order line has to copy.
@@ -32,6 +33,12 @@ final readonly class CheckoutCartLine
         public int $leadMinutes,
         public ?string $problem,
     ) {}
+
+    /** Null for a line that cannot be ordered. */
+    public function lineTotal(): ?Money
+    {
+        return $this->unitPrice?->multiply(Quantity::of($this->quantity));
+    }
 
     public function canBeOrdered(): bool
     {
