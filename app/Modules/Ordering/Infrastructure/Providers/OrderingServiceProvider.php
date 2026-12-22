@@ -29,6 +29,9 @@ use App\Modules\Ordering\Infrastructure\Queries\EloquentCheckoutOptionsQuery;
 use App\Modules\Ordering\Infrastructure\Queries\EloquentDeliveryZoneUsageQuery;
 use App\Modules\Ordering\Infrastructure\Queries\EloquentOrderTrackingQuery;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 final class OrderingServiceProvider extends ModuleServiceProvider
 {
@@ -52,6 +55,14 @@ final class OrderingServiceProvider extends ModuleServiceProvider
         CartReader::class => CartModuleReader::class,
         CustomerProfiles::class => IdentityCustomerProfiles::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Enough for a typing mistake or two, too few to try numbers and phones.
+        RateLimiter::for('track-order', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+    }
 
     protected function moduleName(): string
     {

@@ -1,7 +1,8 @@
 {{--
     $orderType: OrderType. $zones, $branches: id => label. $hasBranch: the branch that makes the order is known.
     $times: AvailableTimes or null. $earliest: "Today, 12:20 PM" or null. $days, $slots: value => label.
-    $problems: field => message, what stands in the way right now.
+    $problems: field => message, what stands in the way right now. $cart: CheckoutCart. $totals: OrderTotals.
+    $hasZone: a zone is chosen. $canOrder: false while store, cart or minimum stand in the way.
 --}}
 @use('App\Modules\Ordering\Domain\Enums\OrderType')
 @use('App\Modules\Ordering\Domain\Enums\PaymentMethod')
@@ -21,7 +22,10 @@
             </x-slot:action>
         </x-empty-state>
     @else
-        <div class="grid items-start gap-8 lg:grid-cols-3">
+        @isset($problems['store'])
+            <x-alert type="warning" class="mb-6">{{ $problems['store'] }}</x-alert>
+        @endisset
+        <form wire:submit="place" class="grid items-start gap-8 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
                 <section class="{{ $card }}" aria-labelledby="checkout-contact">
                     <h2 id="checkout-contact" class="font-display text-xl font-bold">Contact</h2>
@@ -48,12 +52,12 @@
                                 <x-alert type="warning">We do not deliver at the moment.</x-alert>
                             @else
                                 <div>
-                                    <x-form.select name="delivery_zone_id" id="zone" label="Delivery zone" :options="$zones" placeholder="Choose your zone" :required="true" wire:model.live="zoneId" />
+                                    <x-form.select name="zoneId" id="zone" label="Delivery zone" :options="$zones" placeholder="Choose your zone" :required="true" wire:model.live="zoneId" />
                                     @isset($problems['delivery_zone_id'])
                                         <p class="mt-1 text-sm font-medium text-amber-800" role="status">{{ $problems['delivery_zone_id'] }}</p>
                                     @endisset
                                 </div>
-                                <x-form.textarea name="delivery_address" id="address" label="Address" rows="3" :required="true" wire:model="address" maxlength="{{ FulfilmentDetails::ADDRESS_MAX_LENGTH }}" autocomplete="street-address" help="House, road, floor and flat." />
+                                <x-form.textarea name="address" label="Address" rows="3" :required="true" wire:model="address" maxlength="{{ FulfilmentDetails::ADDRESS_MAX_LENGTH }}" autocomplete="street-address" help="House, road, floor and flat." />
                             @endif
                         </div>
                     @else
@@ -61,7 +65,7 @@
                             @if ($branches === [])
                                 <x-alert type="warning">Pickup is not possible at the moment.</x-alert>
                             @else
-                                <x-form.select name="location_id" id="branch" label="Pick up at" :options="$branches" placeholder="Choose a branch" :required="true" wire:model.live="locationId" />
+                                <x-form.select name="locationId" id="branch" label="Pick up at" :options="$branches" placeholder="Choose a branch" :required="true" wire:model.live="locationId" />
                                 @isset($problems['location_id'])
                                     <p class="mt-1 text-sm font-medium text-amber-800" role="status">{{ $problems['location_id'] }}</p>
                                 @endisset
@@ -103,7 +107,7 @@
                         @isset($problems['time'])
                             <p class="mt-3 text-sm font-medium text-amber-800" role="status">{{ $problems['time'] }}</p>
                         @endisset
-                        <x-form.error name="time" />
+                        <x-form.error name="when" />
                     @endif
                 </section>
 
@@ -120,8 +124,52 @@
                 </section>
             </div>
 
-            {{-- 12.34 to 12.36 put the summary and the order button here. --}}
-            <x-alert type="info">The order summary and the order button are not built yet. They come with the next part of Phase 12.</x-alert>
-        </div>
+            <section class="{{ $card }} lg:sticky lg:top-4" aria-labelledby="checkout-summary">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 id="checkout-summary" class="font-display text-xl font-bold">Your order</h2>
+                    <a href="{{ route('cart.show') }}" class="text-sm font-medium text-brand-700 hover:underline">Change</a>
+                </div>
+
+                <ul class="mt-4 space-y-3 text-sm">
+                    @foreach ($cart->lines as $line)
+                        <li wire:key="summary-{{ $loop->index }}">
+                            <div class="flex justify-between gap-4">
+                                <span class="font-medium">{{ $line->quantity }} × {{ $line->productName }}</span>
+                                @if ($line->lineTotal() !== null)
+                                    <span class="tabular-nums">@money($line->lineTotal())</span>
+                                @endif
+                            </div>
+                            @if ($line->canBeOrdered())
+                                <p class="text-muted">{{ implode(', ', [$line->variantLabel, ...array_map(fn ($option) => $option->name, $line->options)]) }}</p>
+                            @else
+                                <p class="font-medium text-red-700">{{ $line->problem }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="mt-4 border-t border-line pt-4" wire:loading.class="opacity-50">
+                    <x-ordering::totals :totals="$totals" :is-delivery="$isDelivery" :is-fee-known="$hasZone" />
+                </div>
+
+                @foreach (['cart', 'minimum'] as $field)
+                    @isset($problems[$field])
+                        <x-alert type="warning" class="mt-4" wire:key="problem-{{ $field }}">
+                            {{ $problems[$field] }}
+                            <a href="{{ $field === 'cart' ? route('cart.show') : route('menu.index') }}" class="font-semibold underline">{{ $field === 'cart' ? 'Open the cart' : 'Browse the menu' }}</a>
+                        </x-alert>
+                    @endisset
+                @endforeach
+                <x-form.error name="total" />
+                @if ($errors->any() && ! $errors->has('total'))
+                    <p class="mt-4 text-sm font-medium text-red-700" role="alert">Your order is not placed yet. Please check the fields with a red message.</p>
+                @endif
+
+                <x-button type="submit" size="lg" class="mt-4 w-full" :disabled="! $canOrder" wire:loading.attr="disabled" wire:target="place">
+                    <span wire:loading.remove wire:target="place">Place order</span>
+                    <span wire:loading wire:target="place">Placing your order…</span>
+                </x-button>
+            </section>
+        </form>
     @endif
 </div>
