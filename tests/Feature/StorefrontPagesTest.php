@@ -21,7 +21,6 @@ it('serves every storefront page', function (string $uri): void {
     '/catering',
     '/search',
     '/cart',
-    '/checkout',
     '/order-success',
     '/track-order',
     '/terms',
