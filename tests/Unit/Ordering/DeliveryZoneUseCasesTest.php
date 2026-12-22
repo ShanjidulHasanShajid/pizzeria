@@ -34,7 +34,7 @@ function zoneForm(array $changes = []): SaveDeliveryZoneInput
 
 beforeEach(function (): void {
     $this->zones = new InMemoryDeliveryZoneRepository;
-    $reader = new DeliveryZoneInputReader(new FixedBranches(new Branch(1, 'Gulshan branch', true), new Branch(2, 'Dhanmondi branch', false)));
+    $reader = new DeliveryZoneInputReader(new FixedBranches(new Branch(1, 'Gulshan branch', true, true), new Branch(2, 'Dhanmondi branch', false, true)));
     $this->create = fn (array $changes = []): int => (new CreateDeliveryZone($this->zones, $reader))->handle(zoneForm($changes));
     $this->update = fn (int $id, array $changes = []) => (new UpdateDeliveryZone($this->zones, $reader))->handle(zoneForm(['id' => $id, ...$changes]));
 });
