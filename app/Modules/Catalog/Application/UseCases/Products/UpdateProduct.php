@@ -49,7 +49,7 @@ final class UpdateProduct
             $product->rename($form->name);
             $product->describe($form->shortDescription, $form->description);
             $product->moveToCategory($form->categoryId);
-            $product->changeLeadTime(LeadTime::of($form->leadTimeClass, $form->leadTimeMinutes));
+            $product->changeLeadTime(LeadTime::ofMinutes($form->leadTimeMinutes));
             $product->changeBadges(ProductBadges::of(isNew: $form->isNew, isHot: $form->isHot));
             $product->assignTags($form->tagIds);
 

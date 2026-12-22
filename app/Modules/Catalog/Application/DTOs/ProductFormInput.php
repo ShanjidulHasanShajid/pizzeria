@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
-
 /**
  * Everything the product form sends (except images, which are managed on their own).
  * Used by CreateProduct, and inside UpdateProductInput.
@@ -23,7 +21,6 @@ final readonly class ProductFormInput
         public ?string $slug,
         public ?string $shortDescription,
         public ?string $description,
-        public LeadTimeClass $leadTimeClass,
         public int $leadTimeMinutes,
         public bool $isNew,
         public bool $isHot,

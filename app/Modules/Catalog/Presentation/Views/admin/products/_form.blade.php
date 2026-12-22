@@ -1,6 +1,6 @@
 {{--
     Included by create and edit. $product: AdminProductDetail when editing, null when creating.
-    $categories, $sizeTiers, $tags: id => name. $leadTimeClasses: value => label.
+    $categories, $sizeTiers, $tags: id => name.
 --}}
 @php
     // The variant rows for Alpine: the old input after a failed save, else the saved variants, else one empty row.
@@ -173,9 +173,8 @@
 </x-admin.form-section>
 
 <x-admin.form-section title="Timing and badges" description="How long the kitchen needs, and the small New and Hot labels.">
-    <x-form.select name="lead_time_class" label="Lead time" :options="$leadTimeClasses" :value="$product?->leadTimeClass->value ?? 'made_to_order'" required />
-    <x-form.input name="lead_time_minutes" type="number" label="Minutes" :value="$product?->leadTimeMinutes ?? 20" required min="0" max="10080"
-        help="Made to order: cooking time (20). Same day: about 180. Next day: 1440." />
+    <x-form.input name="lead_time_minutes" type="number" label="Minutes to prepare" :value="$product?->leadTimeMinutes ?? 20" required min="0" max="{{ App\Modules\Catalog\Domain\ValueObjects\LeadTime::MAX_MINUTES }}"
+        help="A pizza: about 20. Sold from stock, such as a cake: 0. When the stock is gone, switch off &quot;Available today&quot; below." />
     <div class="space-y-4 sm:col-span-2">
         <x-form.toggle name="is_new" label="New" :checked="$product?->isNew ?? false" />
         <x-form.toggle name="is_hot" label="Hot (shown in the home page's hot list)" :checked="$product?->isHot ?? false" />

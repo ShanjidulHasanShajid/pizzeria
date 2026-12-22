@@ -25,7 +25,6 @@ function productPayload(int $categoryId, array $changes = []): array
         'slug' => '',
         'short_description' => 'Tomato and mozzarella.',
         'description' => '',
-        'lead_time_class' => 'made_to_order',
         'lead_time_minutes' => '20',
         'is_new' => '0',
         'is_hot' => '0',

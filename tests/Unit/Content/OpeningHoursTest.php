@@ -63,6 +63,18 @@ it('can be open around the clock, also over the end of the week', function (): v
         ->and($fridayNight->isOpenAt(new DateTimeImmutable('2026-11-28 02:59')))->toBeTrue();
 });
 
+it('gives the periods with real dates, also a night that began before', function (string $from, string $to, array $expected): void {
+    $periods = branchHours()->periodsBetween(new DateTimeImmutable($from), new DateTimeImmutable($to));
+
+    expect(array_map(fn (array $period): string => $period[0]->format('D H:i').' - '.$period[1]->format('D H:i'), $periods))->toBe($expected);
+})->with([
+    'one day' => ['2026-11-23 09:00', '2026-11-24 00:00', ['Mon 11:00 - Mon 23:00']],
+    'while it is open: the full length' => ['2026-11-23 15:00', '2026-11-23 16:00', ['Mon 11:00 - Mon 23:00']],
+    'from closing on' => ['2026-11-23 23:00', '2026-11-24 11:00', []],
+    'the Thursday night on Friday' => ['2026-11-27 01:00', '2026-11-28 12:00', ['Thu 18:00 - Fri 02:00', 'Sat 11:00 - Sat 23:00']],
+    'after that night' => ['2026-11-27 02:00', '2026-11-28 11:00', []],
+]);
+
 it('gives the week back as it was entered', function (): void {
     $week = branchHours()->toWeek();
 

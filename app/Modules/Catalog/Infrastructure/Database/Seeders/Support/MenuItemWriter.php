@@ -88,7 +88,7 @@ final class MenuItemWriter
                     categoryId: $this->categoryId($categorySlug),
                     name: $name,
                     slug: $this->slugs->generate($name, fn (Slug $slug): bool => $this->products->slugExists($slug)),
-                    leadTime: $leadTime ?? LeadTime::madeToOrder(20),
+                    leadTime: $leadTime ?? LeadTime::ofMinutes(20),
                     firstVariant: $variant,
                     sort: $this->nextSort($categorySlug),
                     shortDescription: $shortDescription,

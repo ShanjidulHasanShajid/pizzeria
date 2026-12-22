@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Infrastructure\Persistence\Models;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Infrastructure\Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +25,6 @@ use Illuminate\Support\Carbon;
  * @property string $slug
  * @property string|null $short_description
  * @property string|null $description
- * @property LeadTimeClass $lead_time_class
  * @property int $lead_time_minutes
  * @property bool $is_new
  * @property bool $is_hot
@@ -56,7 +54,6 @@ class Product extends Model
         'slug',
         'short_description',
         'description',
-        'lead_time_class',
         'lead_time_minutes',
         'is_new',
         'is_hot',
@@ -74,7 +71,6 @@ class Product extends Model
         return [
             'category_id' => 'integer',
             'type' => ProductType::class,
-            'lead_time_class' => LeadTimeClass::class,
             'lead_time_minutes' => 'integer',
             'is_new' => 'boolean',
             'is_hot' => 'boolean',

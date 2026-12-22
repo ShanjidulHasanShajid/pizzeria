@@ -6,7 +6,6 @@ namespace App\Modules\Catalog\Presentation\Support;
 
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\TagBadge;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 use App\Modules\Shared\Application\Ports\FileStorage;
@@ -73,10 +72,6 @@ final class ProductCards
 
         if ($card->isHot) {
             $badges[] = ['variant' => 'hot', 'label' => 'Hot'];
-        }
-
-        if ($card->leadTimeClass !== LeadTimeClass::MadeToOrder) {
-            $badges[] = ['variant' => 'lead', 'label' => $card->leadTimeLabel];
         }
 
         return $badges;

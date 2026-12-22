@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Infrastructure\Database\Factories;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Product;
@@ -33,7 +32,6 @@ class ProductFactory extends Factory
             'slug' => fake()->unique()->slug(3),
             'short_description' => fake()->sentence(),
             'description' => fake()->paragraph(),
-            'lead_time_class' => LeadTimeClass::MadeToOrder,
             'lead_time_minutes' => 20,
             'is_new' => false,
             'is_hot' => false,

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category as CategoryModel;
@@ -137,7 +136,7 @@ it('says why a page is empty', function (): void {
 
 it('draws the cards with real data', function (): void {
     $nuts = TagModel::factory()->create(['name' => 'Contains Nuts', 'type' => TagType::Allergen, 'icon' => 'exclamation-triangle']);
-    $rich = ($this->product)('Rich Pizza', null, ['is_new' => true, 'is_hot' => true, 'lead_time_class' => LeadTimeClass::NextDay, 'lead_time_minutes' => 1440, 'sort' => 10]);
+    $rich = ($this->product)('Rich Pizza', null, ['is_new' => true, 'is_hot' => true, 'sort' => 10]);
     $rich->tags()->attach($nuts);
     $rich->variants()->firstOrFail()->update(['label' => 'Personal', 'price' => 45_000, 'sort' => 10]);
     $large = $rich->variants()->firstOrFail()->replicate();

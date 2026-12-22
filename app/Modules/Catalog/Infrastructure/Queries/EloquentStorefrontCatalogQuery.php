@@ -96,7 +96,6 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
             return null;
         }
 
-        $leadTime = LeadTime::of($product->lead_time_class, $product->lead_time_minutes);
         $variants = $product->variants->sortBy('sort')->values();
         $images = $product->images->sortBy('sort')->values();
 
@@ -110,8 +109,7 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
             categoryId: $product->category_id,
             categoryName: $product->category->name,
             categorySlug: $product->category->slug,
-            leadTimeLabel: $leadTime->label(),
-            leadTimeClass: $product->lead_time_class,
+            leadTimeLabel: LeadTime::ofMinutes($product->lead_time_minutes)->label(),
             isNew: $product->is_new,
             isHot: $product->is_hot,
             isGiftable: $product->is_giftable,

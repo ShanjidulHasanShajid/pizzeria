@@ -8,12 +8,10 @@ use App\Modules\Catalog\Application\DTOs\ProductFormInput;
 use App\Modules\Catalog\Application\DTOs\VariantInput;
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Entities\Variant;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Create and edit form of a product (7.22). The variant rows arrive as an array:
@@ -40,7 +38,6 @@ final class ProductRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'short_description' => ['nullable', 'string', 'max:'.Product::SHORT_DESCRIPTION_MAX_LENGTH],
             'description' => ['nullable', 'string', 'max:'.Product::DESCRIPTION_MAX_LENGTH],
-            'lead_time_class' => ['required', Rule::enum(LeadTimeClass::class)],
             'lead_time_minutes' => ['required', 'integer', 'min:0', 'max:'.LeadTime::MAX_MINUTES],
             'is_new' => ['sometimes', 'boolean'],
             'is_hot' => ['sometimes', 'boolean'],
@@ -84,7 +81,7 @@ final class ProductRequest extends FormRequest
     {
         return [
             'category_id' => 'category',
-            'lead_time_minutes' => 'minutes',
+            'lead_time_minutes' => 'minutes to prepare',
         ];
     }
 
@@ -119,7 +116,6 @@ final class ProductRequest extends FormRequest
             slug: $this->input('slug'),
             shortDescription: $this->input('short_description'),
             description: $this->input('description'),
-            leadTimeClass: LeadTimeClass::from($this->string('lead_time_class')->toString()),
             leadTimeMinutes: $this->integer('lead_time_minutes'),
             isNew: $this->boolean('is_new'),
             isHot: $this->boolean('is_hot'),

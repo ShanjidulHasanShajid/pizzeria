@@ -4,50 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Domain\ValueObjects;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Shared\Domain\Exceptions\InvalidValue;
 
 /**
- * How long a product takes: a class plus the minutes from ordering until it can be ready.
- * Examples: made to order in 25 minutes, same day with 180 minutes notice, next day (1440).
+ * The minutes from ordering until a product can be ready. A pizza takes 25; a cake is sold from
+ * stock and takes 0. When the stock is gone, the admin switches the product off
+ * (owner-decided 2026-12-22: nothing is ordered days ahead).
  */
 final readonly class LeadTime
 {
-    /** One week. Anything longer is almost certainly a typing mistake. */
-    public const MAX_MINUTES = 10_080;
+    /** Four hours. Anything longer is almost certainly a typing mistake. */
+    public const MAX_MINUTES = 240;
 
-    private function __construct(
-        private LeadTimeClass $class,
-        private int $minutes,
-    ) {
+    private function __construct(private int $minutes)
+    {
         if ($minutes < 0 || $minutes > self::MAX_MINUTES) {
-            throw InvalidValue::because('A lead time must be between 0 minutes and 7 days.');
+            throw InvalidValue::because('A lead time must be between 0 minutes and 4 hours.');
         }
     }
 
-    public static function of(LeadTimeClass $class, int $minutes): self
+    public static function ofMinutes(int $minutes): self
     {
-        return new self($class, $minutes);
+        return new self($minutes);
     }
 
-    public static function madeToOrder(int $minutes): self
+    public static function fromStock(): self
     {
-        return new self(LeadTimeClass::MadeToOrder, $minutes);
-    }
-
-    public static function sameDay(int $minutes): self
-    {
-        return new self(LeadTimeClass::SameDay, $minutes);
-    }
-
-    public static function nextDay(int $minutes): self
-    {
-        return new self(LeadTimeClass::NextDay, $minutes);
-    }
-
-    public function leadTimeClass(): LeadTimeClass
-    {
-        return $this->class;
+        return new self(0);
     }
 
     public function minutes(): int
@@ -56,30 +39,16 @@ final readonly class LeadTime
     }
 
     /**
-     * Short text for the badge on a product card.
+     * Short text for the product page.
      */
     public function label(): string
     {
-        return match ($this->class) {
-            LeadTimeClass::MadeToOrder => $this->minutes === 0
-                ? 'Ready now'
-                : 'Ready in about '.self::duration($this->minutes),
-            LeadTimeClass::SameDay => 'Same day',
-            LeadTimeClass::NextDay => 'Next day',
-        };
-    }
-
-    /**
-     * Used later to find the slowest item in a cart.
-     */
-    public function isLongerThan(self $other): bool
-    {
-        return $this->minutes > $other->minutes;
+        return $this->minutes === 0 ? 'Ready now' : 'Ready in about '.self::duration($this->minutes);
     }
 
     public function equals(self $other): bool
     {
-        return $this->class === $other->class && $this->minutes === $other->minutes;
+        return $this->minutes === $other->minutes;
     }
 
     /** 25 -> "25 min", 120 -> "2 h", 90 -> "1 h 30 min". */

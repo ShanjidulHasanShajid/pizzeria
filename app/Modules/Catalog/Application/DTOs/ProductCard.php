@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 
@@ -36,8 +35,6 @@ final readonly class ProductCard
         public array $tags,
         public bool $isNew,
         public bool $isHot,
-        public string $leadTimeLabel,
-        public LeadTimeClass $leadTimeClass,
         public bool $isAvailable,
         public bool $hasOptions,
         public ?int $onlyVariantId,

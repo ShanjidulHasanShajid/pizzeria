@@ -33,7 +33,7 @@ function newProduct(
         categoryId: $categoryId,
         name: $name,
         slug: Slug::fromString('garlic-bread'),
-        leadTime: LeadTime::madeToOrder(15),
+        leadTime: LeadTime::ofMinutes(15),
         firstVariant: $firstVariant ?? Variant::create('4 pcs', Money::fromTaka('220'), SortOrder::first()),
         sort: SortOrder::first(),
         shortDescription: $shortDescription,
@@ -80,7 +80,7 @@ function savedProduct(
         slug: Slug::fromString('margherita'),
         shortDescription: 'Tomato, mozzarella, basil.',
         description: null,
-        leadTime: LeadTime::madeToOrder(20),
+        leadTime: LeadTime::ofMinutes(20),
         badges: ProductBadges::none(),
         isGiftable: $isGiftable,
         isPublished: true,
@@ -188,7 +188,7 @@ describe('a saved product', function (): void {
         $product->changeSlug(Slug::fromString('margherita-classic'));
         $product->describe('Tomato and mozzarella.', 'Our first pizza.');
         $product->moveToCategory(2);
-        $product->changeLeadTime(LeadTime::madeToOrder(25));
+        $product->changeLeadTime(LeadTime::ofMinutes(25));
         $product->changeBadges(ProductBadges::of(isNew: true, isHot: false));
         $product->moveTo(SortOrder::fromInt(40));
 

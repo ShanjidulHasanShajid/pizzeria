@@ -20,9 +20,6 @@ Route::view('/locations', $placeholder, ['title' => 'Locations', 'phase' => 17])
 Route::view('/contact', $placeholder, ['title' => 'Contact us', 'phase' => 17])->name('contact');
 Route::view('/faq', $placeholder, ['title' => 'FAQ', 'phase' => 17])->name('faq');
 Route::view('/catering', $placeholder, ['title' => 'Catering', 'phase' => 17])->name('catering');
-Route::view('/checkout', $placeholder, ['title' => 'Checkout', 'phase' => 12])->name('checkout.show');
-Route::view('/order-success', $placeholder, ['title' => 'Order placed', 'phase' => 12])->name('orders.success');
-Route::view('/track-order', $placeholder, ['title' => 'Track your order', 'phase' => 12])->name('orders.track');
 Route::view('/terms', $placeholder, ['title' => 'Terms and conditions', 'phase' => 17])->name('legal.terms');
 Route::view('/privacy', $placeholder, ['title' => 'Privacy policy', 'phase' => 17])->name('legal.privacy');
 Route::view('/refund', $placeholder, ['title' => 'Refund policy', 'phase' => 17])->name('legal.refund');

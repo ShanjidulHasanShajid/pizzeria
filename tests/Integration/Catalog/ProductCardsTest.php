@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\TagBadge;
-use App\Modules\Catalog\Domain\Enums\LeadTimeClass;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Enums\TagType;
 use App\Modules\Catalog\Presentation\Support\ProductCards;
@@ -20,7 +19,7 @@ function shopCard(array $changes = []): ProductCard
     return new ProductCard(...[
         'id' => 1, 'slug' => 'margherita', 'name' => 'Margherita', 'shortDescription' => null, 'type' => ProductType::Standard,
         'fromPrice' => Money::fromTaka(590), 'hasSeveralPrices' => false, 'variantLabels' => ['Regular'], 'imagePath' => null,
-        'tags' => [], 'isNew' => false, 'isHot' => false, 'leadTimeLabel' => '20 minutes', 'leadTimeClass' => LeadTimeClass::MadeToOrder,
+        'tags' => [], 'isNew' => false, 'isHot' => false,
         'isAvailable' => true, 'hasOptions' => false, 'onlyVariantId' => 7, ...$changes,
     ]);
 }
@@ -39,7 +38,7 @@ it('chooses the button by the kind of product', function (array $changes, string
 it('shows the price, the image and the badges', function (): void {
     $plain = app(ProductCards::class)->toArray(shopCard());
     $rich = app(ProductCards::class)->toArray(shopCard([
-        'imagePath' => 'products/a.webp', 'isNew' => true, 'isHot' => true, 'leadTimeClass' => LeadTimeClass::NextDay, 'leadTimeLabel' => 'Next day',
+        'imagePath' => 'products/a.webp', 'isNew' => true, 'isHot' => true,
         'tags' => [new TagBadge('Vegetarian', 'vegetarian', TagType::Dietary, null), new TagBadge('Contains nuts', 'nuts', TagType::Allergen, null)],
     ]));
 
@@ -52,8 +51,8 @@ it('shows the price, the image and the badges', function (): void {
         ->and($plain['tags'])->toBe([])
         ->and($plain['image'])->toContain('placeholder.svg')
         ->and($rich['image'])->toEndWith('products/a.webp')
-        ->and(array_column($rich['badges'], 'label'))->toBe(['New', 'Hot', 'Next day'])
-        ->and(array_column($rich['badges'], 'variant'))->toBe(['new', 'hot', 'lead'])
+        ->and(array_column($rich['badges'], 'label'))->toBe(['New', 'Hot'])
+        ->and(array_column($rich['badges'], 'variant'))->toBe(['new', 'hot'])
         ->and(array_column($rich['tags'], 'label'))->toBe(['Vegetarian', 'Contains nuts'])
         ->and(app(ProductCards::class)->toArray(shopCard(['variantLabels' => ['Small', 'Large']]))['sizes'])->toBe(['Small', 'Large']);
 });

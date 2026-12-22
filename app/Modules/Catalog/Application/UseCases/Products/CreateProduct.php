@@ -47,7 +47,7 @@ final class CreateProduct
                 categoryId: $form->categoryId,
                 name: $form->name,
                 slug: $this->slugFor($form),
-                leadTime: LeadTime::of($form->leadTimeClass, $form->leadTimeMinutes),
+                leadTime: LeadTime::ofMinutes($form->leadTimeMinutes),
                 // create() makes its first variant the default, so it gets a copy;
                 // replaceVariants() then sets the real list with the default the admin chose.
                 firstVariant: clone $variants[0],
