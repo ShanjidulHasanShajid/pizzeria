@@ -11,6 +11,9 @@ use App\Modules\Ordering\Application\DTOs\CheckoutCart;
  */
 interface CartReader
 {
+    /** Cheap: no prices, at most one query. */
+    public function isEmpty(): bool;
+
     /**
      * Another checkout of the same visitor waits until our transaction is over. Call it first in the transaction.
      */

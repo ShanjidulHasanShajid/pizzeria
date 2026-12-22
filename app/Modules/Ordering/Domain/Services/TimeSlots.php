@@ -11,6 +11,8 @@ use DateTimeImmutable;
 /**
  * Which times can be offered? Nothing before now + the longest lead time in the cart, only inside
  * the opening hours, today and the next six days, every 30 minutes (owner-decided 2026-11-25).
+ * After an opening the kitchen needs the lead time first: opening at 11:00 and 20 minutes make
+ * 11:30 the first time (owner-decided 2026-12-22).
  * While the branch is closed, customers can still order for later.
  */
 final class TimeSlots
@@ -26,10 +28,14 @@ final class TimeSlots
         return $now->setTime(0, 0)->modify(sprintf('+%d days', self::DAYS));
     }
 
-    public function available(DateTimeImmutable $now, int $leadMinutes, OpeningPlan $plan): AvailableTimes
+    /**
+     * @param  list<int>  $leadMinutes  of every item in the cart
+     */
+    public function available(DateTimeImmutable $now, array $leadMinutes, OpeningPlan $plan): AvailableTimes
     {
-        $ready = $now->modify("+{$leadMinutes} minutes");
-        $earliest = $plan->nextOpenMoment($ready);
+        $ready = $now->modify(sprintf('+%d minutes', max([0, ...$leadMinutes])));
+        $handover = $plan->afterPreparation(...$leadMinutes);
+        $earliest = $handover->nextOpenMoment($ready);
         $end = $this->end($now);
 
         if ($earliest === null || $earliest >= $end) {
@@ -39,7 +45,7 @@ final class TimeSlots
         $slots = [];
 
         for ($slot = $this->roundUp($earliest); $slot < $end; $slot = $slot->modify(sprintf('+%d minutes', self::MINUTES))) {
-            if ($plan->isOpenAt($slot)) {
+            if ($handover->isOpenAt($slot)) {
                 $slots[] = $slot;
             }
         }

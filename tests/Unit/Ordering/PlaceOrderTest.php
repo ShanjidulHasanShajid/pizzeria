@@ -153,9 +153,9 @@ describe('placing', function (): void {
     it('accepts an order for later while the branch is closed', function (): void {
         $this->clock->advance('+12 hours'); // Friday 00:00
 
-        ($this->place)(['choices' => new CheckoutChoices(OrderType::Delivery, null, $this->zoneId, '2026-11-27 11:00')]);
+        ($this->place)(['choices' => new CheckoutChoices(OrderType::Delivery, null, $this->zoneId, '2026-11-27 11:30')]);
 
-        expect(($this->saved)()->fulfilment()->scheduledAt?->format('Y-m-d H:i'))->toBe('2026-11-27 11:00');
+        expect(($this->saved)()->fulfilment()->scheduledAt?->format('Y-m-d H:i'))->toBe('2026-11-27 11:30');
     });
 
     it('adds VAT on top when the prices do not include it', function (): void {

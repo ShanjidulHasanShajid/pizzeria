@@ -19,6 +19,11 @@ final class FakeCartReader implements CartReader
     /** @var list<string> what was called, in order */
     public array $calls = [];
 
+    public function isEmpty(): bool
+    {
+        return $this->lines === [];
+    }
+
     public function lock(): void
     {
         $this->calls[] = 'lock';

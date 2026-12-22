@@ -27,6 +27,6 @@ final class ContentBranches implements Branches
 
     private function toBranch(LocationView $location): Branch
     {
-        return new Branch($location->id, $location->name, $location->isActive, $location->isPickupAvailable);
+        return new Branch($location->id, $location->name, $location->isActive, $location->isPickupAvailable, $location->address);
     }
 }

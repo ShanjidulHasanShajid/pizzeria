@@ -28,7 +28,7 @@ function slotPlan(string $opens, string $closes): OpeningPlan
 
 function slotTimes(string $now, int $leadMinutes, ?OpeningPlan $plan = null): AvailableTimes
 {
-    return (new TimeSlots)->available(new DateTimeImmutable($now), $leadMinutes, $plan ?? slotPlan('11:00', '23:00'));
+    return (new TimeSlots)->available(new DateTimeImmutable($now), [$leadMinutes], $plan ?? slotPlan('11:00', '23:00'));
 }
 
 it('finds the earliest time and whether "as soon as possible" works', function (string $now, int $lead, bool $isAsap, string $earliest, string $firstSlot): void {
@@ -42,10 +42,12 @@ it('finds the earliest time and whether "as soon as possible" works', function (
     'exactly on a slot' => ['2026-11-26 12:10', 20, true, '2026-11-26 12:30:00', '2026-11-26 12:30:00'],
     'a second after a slot' => ['2026-11-26 12:10:01', 20, true, '2026-11-26 12:30:01', '2026-11-26 13:00:00'],
     'no lead time' => ['2026-11-26 12:00', 0, true, '2026-11-26 12:00:00', '2026-11-26 12:00:00'],
-    'before opening' => ['2026-11-26 09:00', 20, false, '2026-11-26 11:00:00', '2026-11-26 11:00:00'],
-    'ready exactly at closing' => ['2026-11-26 22:40', 20, false, '2026-11-27 11:00:00', '2026-11-27 11:00:00'],
-    'ready just before closing' => ['2026-11-26 22:30', 20, true, '2026-11-26 22:50:00', '2026-11-27 11:00:00'],
-    'after closing' => ['2026-11-26 23:30', 20, false, '2026-11-27 11:00:00', '2026-11-27 11:00:00'],
+    'before opening' => ['2026-11-26 09:00', 20, false, '2026-11-26 11:20:00', '2026-11-26 11:30:00'],
+    'ready exactly at closing' => ['2026-11-26 22:40', 20, false, '2026-11-27 11:20:00', '2026-11-27 11:30:00'],
+    'ready just before closing' => ['2026-11-26 22:30', 20, true, '2026-11-26 22:50:00', '2026-11-27 11:30:00'],
+    'after closing' => ['2026-11-26 23:30', 20, false, '2026-11-27 11:20:00', '2026-11-27 11:30:00'],
+    'after closing, no lead time' => ['2026-11-26 23:30', 0, false, '2026-11-27 11:00:00', '2026-11-27 11:00:00'],
+    'just after opening' => ['2026-11-26 11:05', 20, true, '2026-11-26 11:25:00', '2026-11-26 11:30:00'],
     'same day, 3 hours' => ['2026-11-26 12:00', 180, true, '2026-11-26 15:00:00', '2026-11-26 15:00:00'],
     'next day: open at both ends, closed in between' => ['2026-11-26 12:00', 1440, false, '2026-11-27 12:00:00', '2026-11-27 12:00:00'],
 ]);
@@ -53,9 +55,33 @@ it('finds the earliest time and whether "as soon as possible" works', function (
 it('offers every half hour of seven days', function (): void {
     $slots = slotTimes('2026-11-26 12:00', 20)->slots;
 
-    // Today 12:30 to 22:30 are 21, then six days with 24 each (11:00 to 22:30).
-    expect($slots)->toHaveCount(21 + 6 * 24)
+    // Today 12:30 to 22:30 are 21, then six days with 23 each (11:30 to 22:30).
+    expect($slots)->toHaveCount(21 + 6 * 23)
         ->and(end($slots)->format('Y-m-d H:i'))->toBe('2026-12-02 22:30');
+});
+
+it('gives the kitchen its time after every opening, not only the next one', function (): void {
+    $times = slotTimes('2026-11-26 12:00', 180);
+    $first = [];
+
+    foreach ($times->slots as $slot) {
+        $first[$slot->format('Y-m-d')] ??= $slot->format('H:i');
+    }
+
+    expect(array_values($first))->toBe(['15:00', '14:00', '14:00', '14:00', '14:00', '14:00', '14:00']);
+});
+
+it('does not let an item that is made the day before delay the opening', function (): void {
+    // The cake takes a day, the pizza 20 minutes: on Saturday the pizza decides.
+    $times = (new TimeSlots)->available(new DateTimeImmutable('2026-11-26 12:00'), [1440, 20], slotPlan('11:00', '23:00'));
+    $cakeOnly = slotTimes('2026-11-26 12:00', 1440);
+    $onSaturday = fn (AvailableTimes $times): string => array_values(array_filter(
+        $times->slots, fn (DateTimeImmutable $slot): bool => $slot->format('Y-m-d') === '2026-11-28',
+    ))[0]->format('H:i');
+
+    expect($times->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-27 12:00')
+        ->and($onSaturday($times))->toBe('11:30')
+        ->and($onSaturday($cakeOnly))->toBe('11:00');
 });
 
 it('offers nothing when it takes too long or the branch never opens', function (): void {
@@ -71,12 +97,19 @@ it('does not stop at midnight when the branch is open around the clock', functio
         ->and($times->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-27 00:30');
 });
 
+it('does not make the kitchen start again every midnight when the branch never closes', function (): void {
+    $slots = slotTimes('2026-11-26 12:00', 180, slotPlan('00:00', '00:00'))->slots;
+
+    // Today 15:00 to 23:30 are 18, then six full days.
+    expect($slots)->toHaveCount(18 + 6 * 48);
+});
+
 it('knows a night that began yesterday', function (): void {
     $times = slotTimes('2026-11-26 01:30', 20, slotPlan('18:00', '02:00'));
 
     expect($times->isAsapPossible)->toBeTrue()
         ->and($times->earliest?->format('H:i'))->toBe('01:50')
-        ->and($times->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-26 18:00');
+        ->and($times->slots[0]->format('Y-m-d H:i'))->toBe('2026-11-26 18:30');
 });
 
 it('allows exactly what it offers', function (string $time, bool $isAllowed): void {

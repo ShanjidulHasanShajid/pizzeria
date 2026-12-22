@@ -47,9 +47,11 @@ final readonly class CheckoutCart
         return $subtotal;
     }
 
-    /** The slowest item decides. */
-    public function longestLeadMinutes(): int
+    /**
+     * @return list<int> one for every line
+     */
+    public function leadMinutes(): array
     {
-        return array_reduce($this->lines, fn (int $longest, CheckoutCartLine $line): int => max($longest, $line->leadMinutes), 0);
+        return array_map(fn (CheckoutCartLine $line): int => $line->leadMinutes, $this->lines);
     }
 }

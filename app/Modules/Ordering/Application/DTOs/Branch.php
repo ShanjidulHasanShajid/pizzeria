@@ -14,5 +14,6 @@ final readonly class Branch
         public string $name,
         public bool $isActive,
         public bool $isPickupAvailable,
+        public string $address = '',
     ) {}
 }

@@ -120,6 +120,35 @@ final readonly class OpeningHours
         return null;
     }
 
+    /**
+     * The periods with real dates that are open at some moment between the two.
+     *
+     * @return list<array{DateTimeImmutable, DateTimeImmutable}> opening and closing, in order
+     */
+    public function periodsBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $periods = [];
+
+        // One day earlier, because a night that began yesterday can still be open.
+        for ($day = $from->setTime(0, 0)->sub(new DateInterval('P1D')); $day < $to; $day = $day->add(new DateInterval('P1D'))) {
+            $period = $this->periods[Weekday::of($day)->value] ?? null;
+
+            if ($period === null) {
+                continue;
+            }
+
+            // Minutes above 1440 become the next day.
+            $opens = $day->setTime(0, $period[0]);
+            $closes = $day->setTime(0, $period[1]);
+
+            if ($closes > $from && $opens < $to) {
+                $periods[] = [$opens, $closes];
+            }
+        }
+
+        return $periods;
+    }
+
     private function covers(Weekday $day, int $minute): bool
     {
         $period = $this->periods[$day->value] ?? null;
