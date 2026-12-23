@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ordering\Application\DTOs;
 
+use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shared\Domain\ValueObjects\Quantity;
@@ -20,6 +21,7 @@ final readonly class CheckoutCartLine
      * @param  ?Money  $unitPrice  null for a line that cannot be ordered
      * @param  int  $leadMinutes  from ordering until it can be ready
      * @param  ?string  $problem  why the line cannot be ordered
+     * @param  ?LineChoice  $choice  the ids behind the texts, for ordering the same again
      */
     public function __construct(
         public int $productId,
@@ -32,6 +34,7 @@ final readonly class CheckoutCartLine
         public ?Money $unitPrice,
         public int $leadMinutes,
         public ?string $problem,
+        public ?LineChoice $choice = null,
     ) {}
 
     /** Null for a line that cannot be ordered. */

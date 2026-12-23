@@ -14,10 +14,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $order_id
  * @property OrderLineType $type
  * @property int|null $product_id
+ * @property int|null $variant_id
  * @property string $product_name
  * @property string $variant_label
  * @property string $kitchen_station
  * @property list<array{group: string, name: string, price: int}> $options
+ * @property array<int, list<int>>|null $option_ids
  * @property string|null $note
  * @property int $unit_price
  * @property int $quantity
@@ -31,7 +33,7 @@ class OrderLine extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'type', 'product_id', 'product_name', 'variant_label', 'kitchen_station', 'options', 'note', 'unit_price', 'quantity', 'line_total',
+        'type', 'product_id', 'variant_id', 'product_name', 'variant_label', 'kitchen_station', 'options', 'option_ids', 'note', 'unit_price', 'quantity', 'line_total',
     ];
 
     /**
@@ -43,7 +45,9 @@ class OrderLine extends Model
             'order_id' => 'integer',
             'type' => OrderLineType::class,
             'product_id' => 'integer',
+            'variant_id' => 'integer',
             'options' => 'array',
+            'option_ids' => 'array',
             'unit_price' => 'integer',
             'quantity' => 'integer',
             'line_total' => 'integer',

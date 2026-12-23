@@ -16,6 +16,7 @@ final readonly class PlaceOrderInput
      * @param  string  $idempotencyKey  made by the server when the checkout was opened
      * @param  ?int  $userId  the logged-in customer, never from the form
      * @param  Money  $seenTotal  the total on the page. It is only compared: if the real total is another one, nothing is ordered
+     * @param  bool  $saveAddress  keep the address for the next time; ignored for guests and pickup
      */
     public function __construct(
         public string $idempotencyKey,
@@ -28,5 +29,6 @@ final readonly class PlaceOrderInput
         public string $notes,
         public PaymentMethod $paymentMethod,
         public Money $seenTotal,
+        public bool $saveAddress = false,
     ) {}
 }

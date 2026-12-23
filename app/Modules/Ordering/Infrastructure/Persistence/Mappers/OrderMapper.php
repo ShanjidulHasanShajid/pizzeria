@@ -10,6 +10,7 @@ use App\Modules\Ordering\Domain\ValueObjects\CustomerDetails;
 use App\Modules\Ordering\Domain\ValueObjects\FulfilmentDetails;
 use App\Modules\Ordering\Domain\ValueObjects\GiftDetails;
 use App\Modules\Ordering\Domain\ValueObjects\IdempotencyKey;
+use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Ordering\Domain\ValueObjects\OrderNumber;
 use App\Modules\Ordering\Domain\ValueObjects\OrderTotals;
@@ -134,6 +135,7 @@ final class OrderMapper
         return [
             'type' => $line->type(),
             'product_id' => $line->productId(),
+            'variant_id' => $line->choice()?->variantId,
             'product_name' => $line->productName(),
             'variant_label' => $line->variantLabel(),
             'kitchen_station' => $line->kitchenStation(),
@@ -142,6 +144,7 @@ final class OrderMapper
                 'name' => $option->name,
                 'price' => $option->price->poisha(),
             ], $line->options()),
+            'option_ids' => $line->choice()?->options,
             'note' => $line->note(),
             'unit_price' => $line->unitPrice()->poisha(),
             'quantity' => $line->quantity()->value(),
@@ -178,6 +181,7 @@ final class OrderMapper
             $model->note,
             Money::fromPoisha($model->unit_price),
             Quantity::of($model->quantity),
+            $model->variant_id === null || $model->option_ids === null ? null : new LineChoice($model->variant_id, $model->option_ids),
         );
     }
 

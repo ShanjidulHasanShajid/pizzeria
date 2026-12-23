@@ -114,6 +114,10 @@ final class EloquentAdminOrderQuery implements AdminOrderQuery
             $query->where('location_id', $filter->locationId);
         }
 
+        if ($filter->userId !== null) {
+            $query->where('user_id', $filter->userId);
+        }
+
         if ($filter->from !== null) {
             $query->where('created_at', '>=', $filter->from->setTime(0, 0));
         }

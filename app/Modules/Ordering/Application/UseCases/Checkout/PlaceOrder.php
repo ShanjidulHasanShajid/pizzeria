@@ -10,6 +10,7 @@ use App\Modules\Ordering\Application\DTOs\PlacedOrder;
 use App\Modules\Ordering\Application\DTOs\PlaceOrderInput;
 use App\Modules\Ordering\Application\Ports\CartReader;
 use App\Modules\Ordering\Application\Ports\OrderNumberGenerator;
+use App\Modules\Ordering\Application\Ports\SavedAddresses;
 use App\Modules\Ordering\Application\Services\CheckoutReader;
 use App\Modules\Ordering\Domain\Entities\Order;
 use App\Modules\Ordering\Domain\Entities\OrderLine;
@@ -29,6 +30,7 @@ use Closure;
 /**
  * Turns the cart into an order. One transaction: lock the cart, look for the one-time key, re-price,
  * check every rule, save the order with its copies, empty the cart. Events go out after the commit.
+ * The address book comes last and outside: it can never undo an order.
  */
 final class PlaceOrder
 {
@@ -40,13 +42,14 @@ final class PlaceOrder
         private readonly TransactionManager $transactions,
         private readonly EventPublisher $events,
         private readonly Clock $clock,
+        private readonly SavedAddresses $addresses,
     ) {}
 
     public function handle(PlaceOrderInput $input): PlacedOrder
     {
         $key = IdempotencyKey::fromString($input->idempotencyKey);
 
-        return $this->transactions->run(function () use ($input, $key): PlacedOrder {
+        $placed = $this->transactions->run(function () use ($input, $key): PlacedOrder {
             // First the lock: a second click waits here, and then finds the order of the first one.
             $this->carts->lock();
             $existing = $this->orders->findByIdempotencyKey($key);
@@ -64,6 +67,21 @@ final class PlaceOrder
 
             return new PlacedOrder($order->number()->value(), true);
         });
+
+        if ($placed->isNew) {
+            $this->saveAddress($input);
+        }
+
+        return $placed;
+    }
+
+    private function saveAddress(PlaceOrderInput $input): void
+    {
+        $zoneId = $input->choices->zoneId;
+
+        if ($input->saveAddress && $input->userId !== null && $zoneId !== null && $input->choices->type === OrderType::Delivery) {
+            $this->addresses->add($input->userId, $input->address, $zoneId);
+        }
     }
 
     private function order(PlaceOrderInput $input, IdempotencyKey $key): Order
@@ -136,6 +154,7 @@ final class PlaceOrder
             $line->note,
             $line->unitPrice ?? Money::zero(), // never null here: such a line is a problem of the quote
             Quantity::of($line->quantity),
+            $line->choice,
         );
     }
 

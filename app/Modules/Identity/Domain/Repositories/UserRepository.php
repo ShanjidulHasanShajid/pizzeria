@@ -30,6 +30,9 @@ interface UserRepository
 
     public function setBlocked(int $id, bool $blocked): void;
 
+    /** Overwrites name, email, phone and password, so the row says nothing about the person any more. */
+    public function anonymize(int $id): void;
+
     /** Soft delete. */
     public function delete(int $id): void;
 

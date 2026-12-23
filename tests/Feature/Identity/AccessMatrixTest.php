@@ -116,7 +116,26 @@ it('applies the access matrix', function (?string $role, string $uri, int $statu
     ['staff', '/admin/orders', 200],
     ['admin', '/admin/orders', 200],
     ['super_admin', '/admin/orders', 200],
+    // account (Phase 14)
+    [null, '/account/orders', 302],
+    ['customer', '/account/orders', 200],
+    [null, '/account/addresses', 302],
+    ['customer', '/account/addresses', 200],
+    [null, '/account/pizzas', 302],
+    ['customer', '/account/pizzas', 200],
+    [null, '/account/profile', 302],
+    ['customer', '/account/profile', 200],
 ]);
+
+it('shows the page of a customer to admins only', function (?string $role, int $status): void {
+    $customer = User::factory()->create();
+
+    if ($role !== null) {
+        $this->actingAs(User::factory()->state(['role' => UserRole::from($role)])->create());
+    }
+
+    $this->get("/admin/customers/{$customer->id}")->assertStatus($status);
+})->with([[null, 302], ['customer', 403], ['staff', 403], ['admin', 200], ['super_admin', 200]]);
 
 it('sends a guest who opens the admin area to the login page', function (): void {
     $this->get('/admin')->assertRedirect('/login');

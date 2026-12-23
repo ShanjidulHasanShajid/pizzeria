@@ -64,6 +64,8 @@ final class CartPricer
         return new PricedCartLine(
             lineId: (int) $line->id(),
             productId: $line->productId(),
+            variantId: $line->variantId(),
+            choices: $line->options()->toArray(),
             productName: $product === null ? 'Unknown item' : $product->name,
             productSlug: $product?->slug,
             imagePath: $product?->imagePath,

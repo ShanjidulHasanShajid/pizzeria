@@ -78,6 +78,12 @@ final class InMemoryUserRepository implements UserRepository
         $this->replace($id, blocked: $blocked);
     }
 
+    public function anonymize(int $id): void
+    {
+        $old = $this->records[$id];
+        $this->records[$id] = new UserRecord($id, 'Deleted customer', "deleted-{$id}@example.invalid", null, $old->role, $old->isBlocked, $old->isDeleted);
+    }
+
     public function delete(int $id): void
     {
         $this->replace($id, deleted: true);

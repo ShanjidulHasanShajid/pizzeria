@@ -13,6 +13,7 @@ use App\Modules\Shared\Domain\ValueObjects\Money;
 final readonly class PricedCartLine
 {
     /**
+     * @param  array<int, list<int>>  $choices  option group id => chosen option ids
      * @param  ?string  $productSlug  null when the product page cannot be opened
      * @param  ?string  $variantLabel  null for an unavailable line
      * @param  list<PricedCartOption>  $options  empty for an unavailable line
@@ -24,6 +25,8 @@ final readonly class PricedCartLine
     public function __construct(
         public int $lineId,
         public int $productId,
+        public int $variantId,
+        public array $choices,
         public string $productName,
         public ?string $productSlug,
         public ?string $imagePath,

@@ -22,6 +22,13 @@ final class EloquentUserQueries implements UserQueries
         return $user === null ? null : $this->toItem($user);
     }
 
+    public function findCustomer(int $id): ?UserListItem
+    {
+        $user = $this->find($id);
+
+        return $user?->role === UserRole::Customer ? $user : null;
+    }
+
     public function paginateStaff(UserListFilter $filter): UserPage
     {
         $query = User::query()->where('role', '!=', UserRole::Customer->value);

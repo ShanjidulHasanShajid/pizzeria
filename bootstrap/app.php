@@ -32,5 +32,6 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Never kept in the session for old(). Laravel does it only for its own password fields.
+        $exceptions->dontFlash(['email_password', 'delete_password']);
     })->create();

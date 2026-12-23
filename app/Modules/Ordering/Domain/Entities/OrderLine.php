@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Ordering\Domain\Entities;
 
 use App\Modules\Ordering\Domain\Enums\OrderLineType;
+use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shared\Domain\ValueObjects\Quantity;
@@ -16,8 +17,9 @@ use App\Modules\Shared\Domain\ValueObjects\Quantity;
 final class OrderLine
 {
     /**
-     * @param  ?int  $productId  only for reports; null when the product was deleted for good
+     * @param  ?int  $productId  only for reports and for ordering again; null when the product was deleted for good
      * @param  list<OrderLineOption>  $options
+     * @param  ?LineChoice  $choice  only for ordering again; null in old orders and when the size was deleted for good
      */
     private function __construct(
         private readonly ?int $id,
@@ -30,6 +32,7 @@ final class OrderLine
         private readonly ?string $note,
         private readonly Money $unitPrice,
         private readonly Quantity $quantity,
+        private readonly ?LineChoice $choice,
     ) {}
 
     /**
@@ -46,8 +49,9 @@ final class OrderLine
         ?string $note,
         Money $unitPrice,
         Quantity $quantity,
+        ?LineChoice $choice = null,
     ): self {
-        return new self(null, OrderLineType::Standard, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity);
+        return new self(null, OrderLineType::Standard, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity, $choice);
     }
 
     /**
@@ -66,8 +70,9 @@ final class OrderLine
         ?string $note,
         Money $unitPrice,
         Quantity $quantity,
+        ?LineChoice $choice = null,
     ): self {
-        return new self($id, $type, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity);
+        return new self($id, $type, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity, $choice);
     }
 
     public function lineTotal(): Money
@@ -88,6 +93,11 @@ final class OrderLine
     public function productId(): ?int
     {
         return $this->productId;
+    }
+
+    public function choice(): ?LineChoice
+    {
+        return $this->choice;
     }
 
     public function productName(): string
