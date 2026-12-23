@@ -61,10 +61,12 @@
         "lint:check": "pint --test",
         "analyse": "phpstan analyse --memory-limit=1G",
         "test": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
         "check": [
+            "Composer\\Config::disableProcessTimeout",
             "@lint:check",
             "@analyse",
             "@test"
