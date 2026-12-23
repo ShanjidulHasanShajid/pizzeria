@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Cart\Application\Services;
 
 use App\Modules\Cart\Application\DTOs\CartProduct;
+use App\Modules\Cart\Application\DTOs\ComboToPrice;
 use App\Modules\Cart\Application\DTOs\LineQuote;
 use App\Modules\Cart\Application\DTOs\LineToPrice;
 use App\Modules\Cart\Application\DTOs\PricedCart;
@@ -14,6 +15,7 @@ use App\Modules\Cart\Application\Ports\LinePricing;
 use App\Modules\Cart\Domain\Entities\Cart;
 use App\Modules\Cart\Domain\Entities\CartLine;
 use App\Modules\Cart\Domain\Enums\CartLineStatus;
+use App\Modules\Cart\Domain\Enums\CartLineType;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 
 /**
@@ -37,12 +39,7 @@ final class CartPricer
             return PricedCart::empty();
         }
 
-        $quotes = $this->pricing->quote(array_map(fn (CartLine $line): LineToPrice => new LineToPrice(
-            $line->productId(),
-            $line->variantId(),
-            $line->options()->toArray(),
-            $line->quantity()->value(),
-        ), $lines));
+        $quotes = $this->quotes($lines);
         $products = $this->products->byIds(array_values(array_unique(
             array_map(fn (CartLine $line): int => $line->productId(), $lines),
         )));
@@ -57,6 +54,29 @@ final class CartPricer
         }
 
         return new PricedCart($priced, $subtotal);
+    }
+
+    /**
+     * Normal products and combos are priced in different ways. Every line keeps its position as key,
+     * so the two lists of answers fit together again.
+     *
+     * @param  list<CartLine>  $lines
+     * @return array<int, LineQuote> position => quote
+     */
+    private function quotes(array $lines): array
+    {
+        $combos = array_filter($lines, fn (CartLine $line): bool => $line->type() === CartLineType::Combo);
+        $standard = array_diff_key($lines, $combos);
+
+        return $this->pricing->quote(array_map(fn (CartLine $line): LineToPrice => new LineToPrice(
+            $line->productId(),
+            $line->variantId(),
+            $line->options()->toArray(),
+            $line->quantity()->value(),
+        ), $standard)) + $this->pricing->quoteCombos(array_map(
+            fn (CartLine $line): ComboToPrice => ComboToPrice::fromPicks($line->productId(), $line->picks(), $line->quantity()),
+            $combos,
+        ));
     }
 
     private function pricedLine(CartLine $line, LineQuote $quote, ?CartProduct $product): PricedCartLine
@@ -78,6 +98,7 @@ final class CartPricer
             lastUnitPrice: $line->lastUnitPrice(),
             status: $this->status($line, $quote),
             problem: $quote->problem,
+            comboItems: $quote->comboItems,
         );
     }
 

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Application\DTOs;
 
 use App\Modules\Catalog\Domain\Enums\ProductType;
+use App\Modules\Shared\Domain\ValueObjects\Money;
 
 /**
  * Everything the product page shows (website plan 4.6).
- * Option groups belong to the Customization module (ProductConfigurationQuery).
+ * Option groups belong to the Customization module
+ * (ProductConfigurationQuery), the slots of a combo are in ComboDetail.
  */
 final readonly class ProductDetail
 {
@@ -16,6 +18,7 @@ final readonly class ProductDetail
      * @param  list<VariantView>  $variants  not deleted, in sort order; unavailable ones included and marked
      * @param  list<ProductImageView>  $images  in sort order
      * @param  list<TagBadge>  $tags
+     * @param  Money  $savings  "you save" of a combo; zero for everything else
      */
     public function __construct(
         public int $id,
@@ -35,6 +38,7 @@ final readonly class ProductDetail
         public array $variants,
         public array $images,
         public array $tags,
+        public Money $savings,
     ) {}
 
     /**

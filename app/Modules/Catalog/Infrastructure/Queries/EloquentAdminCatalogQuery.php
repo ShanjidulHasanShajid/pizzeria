@@ -232,6 +232,9 @@ final class EloquentAdminCatalogQuery implements AdminCatalogQuery
                 isMain: $image->is_main,
             ))->all()),
             tagIds: array_values($product->tagsIncludingDeleted->map(fn (TagModel $tag): int => $tag->id)->sort()->values()->all()),
+            availableFrom: $product->available_from?->toDateTimeImmutable(),
+            availableUntil: $product->available_until?->toDateTimeImmutable(),
+            isGiftable: $product->is_giftable,
         );
     }
 

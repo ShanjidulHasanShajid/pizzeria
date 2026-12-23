@@ -8,7 +8,7 @@ use App\Modules\Ordering\Domain\Services\FieldChecker;
 use App\Modules\Shared\Domain\ValueObjects\PhoneNumber;
 
 /**
- * For whom a gift box is. Used from Phase 15.
+ * For whom the gift boxes of an order are. One order goes to one address, so it has one recipient.
  */
 final readonly class GiftDetails
 {

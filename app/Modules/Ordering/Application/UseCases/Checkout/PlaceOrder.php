@@ -18,6 +18,7 @@ use App\Modules\Ordering\Domain\Enums\OrderType;
 use App\Modules\Ordering\Domain\Repositories\OrderRepository;
 use App\Modules\Ordering\Domain\ValueObjects\CustomerDetails;
 use App\Modules\Ordering\Domain\ValueObjects\FulfilmentDetails;
+use App\Modules\Ordering\Domain\ValueObjects\GiftDetails;
 use App\Modules\Ordering\Domain\ValueObjects\IdempotencyKey;
 use App\Modules\Shared\Application\Ports\Clock;
 use App\Modules\Shared\Application\Ports\EventPublisher;
@@ -96,6 +97,10 @@ final class PlaceOrder
         $customer = $this->attempt($errors, fn (): CustomerDetails => CustomerDetails::fromInput($input->name, $input->phone, $input->email));
         $fulfilment = $this->attempt($errors, fn (): FulfilmentDetails => $this->fulfilment($input, $quote));
 
+        $gift = $quote->cart->hasGiftBox()
+            ? $this->attempt($errors, fn (): GiftDetails => GiftDetails::fromInput($input->recipientName, $input->recipientPhone, $input->giftMessage))
+            : null;
+
         if ($errors === [] && ! $quote->totals->total->equals($input->seenTotal)) {
             $errors['total'][] = 'The total has changed. Check the new total and order again.';
         }
@@ -110,7 +115,7 @@ final class PlaceOrder
             $input->userId,
             $customer,
             $fulfilment,
-            null, // gift boxes: Phase 15
+            $gift,
             array_map($this->line(...), $quote->cart->lines),
             $quote->totals,
             $input->paymentMethod,
@@ -145,6 +150,12 @@ final class PlaceOrder
 
     private function line(CheckoutCartLine $line): OrderLine
     {
+        $unitPrice = $line->unitPrice ?? Money::zero(); // never null here: such a line is a problem of the quote
+
+        if ($line->isCombo()) {
+            return OrderLine::combo($line->productId, $line->productName, $line->comboItems, $line->note, $unitPrice, Quantity::of($line->quantity));
+        }
+
         return OrderLine::standard(
             $line->productId,
             $line->productName,
@@ -152,7 +163,7 @@ final class PlaceOrder
             (string) $line->kitchenStation,
             $line->options,
             $line->note,
-            $line->unitPrice ?? Money::zero(), // never null here: such a line is a problem of the quote
+            $unitPrice,
             Quantity::of($line->quantity),
             $line->choice,
         );

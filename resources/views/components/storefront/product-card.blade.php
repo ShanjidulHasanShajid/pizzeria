@@ -51,7 +51,12 @@
         @endif
 
         <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-            <x-money :amount="$product['price']" :from="$product['isFromPrice']" />
+            <div>
+                <x-money :amount="$product['price']" :from="$product['isFromPrice']" />
+                @if (($product['savings'] ?? 0) > 0)
+                    <p class="text-xs font-semibold text-accent-700">You save @money($product['savings'])</p>
+                @endif
+            </div>
 
             @switch($state)
                 @case('add')

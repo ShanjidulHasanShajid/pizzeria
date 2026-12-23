@@ -18,7 +18,7 @@ final class ProductCards
     public function __construct(private readonly FileStorage $files) {}
 
     /**
-     * @return array{id: int, variantId: ?int, name: string, slug: string, description: string, price: int, isFromPrice: bool, state: string, badges: list<array{variant: string, label: string}>, sizes: list<string>, tags: list<array{label: string, icon: ?string, class: string}>, image: string}
+     * @return array{id: int, variantId: ?int, name: string, slug: string, description: string, price: int, isFromPrice: bool, savings: int, state: string, badges: list<array{variant: string, label: string}>, sizes: list<string>, tags: list<array{label: string, icon: ?string, class: string}>, image: string}
      */
     public function toArray(ProductCard $card): array
     {
@@ -30,6 +30,7 @@ final class ProductCards
             'description' => $card->shortDescription ?? '',
             'price' => $card->fromPrice->poisha(),
             'isFromPrice' => $card->hasSeveralPrices,
+            'savings' => $card->savings->poisha(),
             'state' => $this->state($card),
             'badges' => $this->badges($card),
             'sizes' => count($card->variantLabels) > 1 ? $card->variantLabels : [],

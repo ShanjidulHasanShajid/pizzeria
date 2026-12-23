@@ -6,15 +6,21 @@ namespace App\Modules\Catalog\Infrastructure\Queries;
 
 use App\Modules\Catalog\Application\DTOs\CategorySection;
 use App\Modules\Catalog\Application\DTOs\CategorySectionRequest;
+use App\Modules\Catalog\Application\DTOs\ComboChoiceView;
+use App\Modules\Catalog\Application\DTOs\ComboDetail;
+use App\Modules\Catalog\Application\DTOs\ComboSlotView;
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\ProductDetail;
 use App\Modules\Catalog\Application\DTOs\ProductImageView;
 use App\Modules\Catalog\Application\DTOs\ProductPricingFacts;
-use App\Modules\Catalog\Application\DTOs\VariantPricingFacts;
 use App\Modules\Catalog\Application\DTOs\VariantView;
+use App\Modules\Catalog\Application\Ports\ComboSavings;
 use App\Modules\Catalog\Application\Queries\StorefrontCatalogQuery;
+use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category as CategoryModel;
+use App\Modules\Catalog\Infrastructure\Persistence\Models\ComboChoice as ComboChoiceModel;
+use App\Modules\Catalog\Infrastructure\Persistence\Models\ComboSlot as ComboSlotModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Product as ProductModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductImage as ProductImageModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductVariant as ProductVariantModel;
@@ -23,11 +29,16 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The shop pages read the catalog here. Every product query starts from visibleProducts() of the
- * StorefrontReader, so the visibility rule lives in exactly one place.
+ * StorefrontReader, so the visibility rule (ProductVisibility) is applied everywhere.
  */
 final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
 {
-    public function __construct(private readonly StorefrontReader $reader) {}
+    public function __construct(
+        private readonly StorefrontReader $reader,
+        private readonly ProductVisibility $visibility,
+        private readonly ProductPricingFactsReader $pricing,
+        private readonly ComboSavings $savings,
+    ) {}
 
     public function productCardsForCategory(int $categoryId): array
     {
@@ -96,6 +107,8 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
             return null;
         }
 
+        $isCombo = $product->type === ProductType::Combo;
+        $minutes = $isCombo ? $this->slowestItem($product) : $product->lead_time_minutes;
         $variants = $product->variants->sortBy('sort')->values();
         $images = $product->images->sortBy('sort')->values();
 
@@ -109,7 +122,7 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
             categoryId: $product->category_id,
             categoryName: $product->category->name,
             categorySlug: $product->category->slug,
-            leadTimeLabel: LeadTime::ofMinutes($product->lead_time_minutes)->label(),
+            leadTimeLabel: LeadTime::ofMinutes($minutes)->label(),
             isNew: $product->is_new,
             isHot: $product->is_hot,
             isGiftable: $product->is_giftable,
@@ -129,6 +142,45 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
                 isMain: $image->is_main,
             ))->all()),
             tags: $this->reader->tagBadges($product),
+            savings: $isCombo ? $this->savings->of([$product->id])[$product->id] : Money::zero(),
+        );
+    }
+
+    public function comboDetail(int $comboId): ?ComboDetail
+    {
+        $combo = $this->reader->visibleProducts()
+            ->where('type', ProductType::Combo->value)
+            ->with(['variants', 'comboSlots.choices.product.mainImage', 'comboSlots.choices.variant'])
+            ->find($comboId);
+
+        if ($combo === null) {
+            return null;
+        }
+
+        $itemIds = $combo->comboSlots->flatMap(fn (ComboSlotModel $slot) => $slot->choices->pluck('product_id'))->unique()->all();
+        $offeredIds = array_map(intval(...), $this->visibility->publishedProducts()->whereKey($itemIds)->pluck('id')->all());
+
+        return new ComboDetail(
+            $combo->id,
+            Money::fromPoisha((int) $combo->variants->min('price')),
+            array_values($combo->comboSlots->sortBy('sort')->map(fn (ComboSlotModel $slot): ComboSlotView => new ComboSlotView(
+                $slot->id,
+                $slot->name,
+                $slot->quantity,
+                $this->choices($slot, $offeredIds),
+            ))->all()),
+        );
+    }
+
+    public function combos(?int $limit = null): array
+    {
+        return $this->reader->cards($this->reader->visibleProducts()->where('type', ProductType::Combo->value), $limit);
+    }
+
+    public function giftBoxes(): array
+    {
+        return $this->reader->cards(
+            $this->reader->visibleProducts()->where('type', ProductType::Combo->value)->where('is_giftable', true),
         );
     }
 
@@ -171,30 +223,54 @@ final class EloquentStorefrontCatalogQuery implements StorefrontCatalogQuery
 
     public function pricingFactsFor(array $productIds): array
     {
-        if ($productIds === []) {
-            return [];
-        }
+        return $this->pricing->factsFor($productIds);
+    }
 
-        $visibleIds = $this->reader->visibleProducts()->whereKey($productIds)->pluck('id')->all();
-        $facts = [];
+    /**
+     * @param  list<int>  $offeredIds  the items that are on the menu
+     * @return list<ComboChoiceView>
+     */
+    private function choices(ComboSlotModel $slot, array $offeredIds): array
+    {
+        $choices = [];
 
-        foreach (ProductModel::query()->with('variants')->whereKey($productIds)->get() as $product) {
-            $facts[$product->id] = new ProductPricingFacts(
-                productId: $product->id,
-                name: $product->name,
-                isVisible: in_array($product->id, $visibleIds, true),
-                isAvailable: $product->is_available,
-                variants: array_values($product->variants->sortBy('sort')->map(fn (ProductVariantModel $variant): VariantPricingFacts => new VariantPricingFacts(
-                    id: $variant->id,
-                    label: $variant->label,
-                    price: Money::fromPoisha($variant->price),
-                    sizeTierId: $variant->size_tier_id,
-                    isAvailable: $variant->is_available,
-                ))->all()),
+        foreach ($slot->choices->sortBy('sort') as $choice) {
+            $item = $choice->product;
+            $variant = $choice->variant;
+
+            // Both are empty when they are in the trash.
+            if ($item === null || $variant === null || ! in_array($item->id, $offeredIds, true)) {
+                continue;
+            }
+
+            $image = $item->mainImage;
+            $choices[] = new ComboChoiceView(
+                id: $choice->id,
+                productId: $item->id,
+                productName: $item->name,
+                variantLabel: $variant->label,
+                sizeTierId: $variant->size_tier_id,
+                imagePath: $image === null ? null : ($image->thumbnail_path ?? $image->path),
+                upcharge: Money::fromPoisha($choice->upcharge),
+                isDefault: $choice->is_default,
+                isAvailable: $item->is_available && $variant->is_available,
             );
         }
 
-        return $facts;
+        return $choices;
+    }
+
+    /**
+     * A combo takes as long as its slowest item (decision 90). The page does not know yet what the customer
+     * picks, so it names the longest time of all choices.
+     */
+    private function slowestItem(ProductModel $combo): int
+    {
+        return (int) ProductModel::query()
+            ->whereIn('id', ComboChoiceModel::query()
+                ->select('product_id')
+                ->whereIn('combo_slot_id', $combo->comboSlots()->select('id')))
+            ->max('lead_time_minutes');
     }
 
     /**

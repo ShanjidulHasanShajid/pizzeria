@@ -112,7 +112,7 @@
                     @foreach ($order->lines as $line)
                         <li class="py-3">
                             <div class="flex justify-between gap-4">
-                                <span class="font-medium">{{ $line->quantity }} × {{ $line->productName }}, {{ $line->variantLabel }}</span>
+                                <span class="font-medium">{{ $line->quantity }} × {{ $line->productName }}{{ $line->variantLabel === '' ? '' : ', '.$line->variantLabel }}</span>
                                 <span class="text-right tabular-nums">
                                     @money($line->lineTotal)
                                     @if ($line->quantity > 1)
@@ -126,6 +126,21 @@
                                         <li>{{ $option->groupTitle }}: {{ $option->name }}@if (! $option->price->isZero()) (+@money($option->price))@endif</li>
                                     @endforeach
                                 </ul>
+                            @endif
+                            @if ($line->comboItems !== [])
+                                <ul class="mt-1 space-y-1 text-muted" aria-label="In this combo">
+                                    @foreach ($line->comboItems as $item)
+                                        <li>
+                                            {{ $item->slotName }}: <span class="font-medium text-ink">{{ $item->quantity }} × {{ $item->productName }}, {{ $item->variantLabel }}</span>@if (! $item->upcharge->isZero()) (+@money($item->upcharge){{ $item->quantity > 1 ? ' each' : '' }})@endif
+                                            @foreach ($item->options as $option)
+                                                <span class="block pl-4">{{ $option->groupTitle }}: {{ $option->name }}@if (! $option->price->isZero()) (+@money($option->price))@endif</span>
+                                            @endforeach
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                @if ($line->quantity > 1)
+                                    <p class="mt-1 text-xs text-muted">This is one combo. The order has {{ $line->quantity }} of them.</p>
+                                @endif
                             @endif
                             @if ($line->note !== null)
                                 <p class="mt-1 whitespace-pre-line font-medium">Note: {{ $line->note }}</p>

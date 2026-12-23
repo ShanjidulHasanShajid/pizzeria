@@ -33,6 +33,17 @@ final readonly class LineSelection
             throw InvalidValue::because('Choose a valid product and size.');
         }
 
+        return new self($productId, $variantId, self::cleanChoices($choices), $quantity);
+    }
+
+    /**
+     * Checks and sorts chosen options, so the same choice always looks the same. Combo picks use it too.
+     *
+     * @param  array<int, array<int, int>>  $choices  option group id => chosen option ids
+     * @return array<int, list<int>> without empty groups
+     */
+    public static function cleanChoices(array $choices): array
+    {
         $clean = [];
 
         foreach ($choices as $optionGroupId => $optionIds) {
@@ -56,7 +67,7 @@ final readonly class LineSelection
 
         ksort($clean);
 
-        return new self($productId, $variantId, $clean, $quantity);
+        return $clean;
     }
 
     public function productId(): int

@@ -28,7 +28,7 @@ function timelineOf(OrderType $type, OrderStatus ...$way): string
     $zero = Money::zero();
     $order = new TrackedOrder(
         'PZ-222222', $type, $way[count($way) - 1], $reachedAt['pending'], null, 'Rahim', 'Gulshan', null, null, null, [],
-        OrderTotals::of($zero, $zero, $zero, $zero, true), PaymentMethod::CashOnDelivery, PaymentStatus::Unpaid, $reachedAt, null,
+        OrderTotals::of($zero, $zero, $zero, $zero, true), PaymentMethod::CashOnDelivery, PaymentStatus::Unpaid, $reachedAt, null, null,
     );
     $timeline = new OrderTimeline(new CheckoutLabels(FrozenClock::at('2026-11-26 13:00'), new MoneyFormatter));
 

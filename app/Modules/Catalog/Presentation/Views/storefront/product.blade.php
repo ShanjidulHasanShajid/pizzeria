@@ -53,6 +53,9 @@
                     @if ($product->isHot)
                         <x-badge variant="hot">Hot</x-badge>
                     @endif
+                    @if ($product->isGiftable)
+                        <x-badge variant="neutral">Gift box</x-badge>
+                    @endif
                 </div>
                 <h1 class="mt-2 font-display text-3xl font-bold md:text-4xl">{{ $product->name }}</h1>
                 @if ($product->shortDescription)
@@ -85,9 +88,10 @@
                         <p class="font-display text-2xl font-bold text-ink"><span class="text-sm font-normal text-muted">From</span> @money($start->price)</p>
                         <x-link-button :href="route('builder.show')" size="lg" class="mt-3">Start building</x-link-button>
                     @elseif ($product->type === ProductType::Combo)
-                        <p class="font-display text-2xl font-bold text-ink">@money($start->price)</p>
-                        <x-button size="lg" class="mt-3 w-full" disabled>Customize combo</x-button>
-                        <p class="mt-1 text-center text-xs text-muted">Meal deals open soon.</p>
+                        @if (! $product->savings->isZero())
+                            <p class="mb-4 inline-block rounded-full bg-accent-50 px-3 py-1 text-sm font-semibold text-accent-700">You save @money($product->savings)</p>
+                        @endif
+                        <livewire:customization.combo-configurator :combo-id="$product->id" />
                     @else
                         <livewire:customization.product-configurator :product-id="$product->id" :variant-id="$start->id" />
                     @endif

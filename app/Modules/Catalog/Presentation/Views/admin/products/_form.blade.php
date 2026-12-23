@@ -1,8 +1,11 @@
 {{--
     Included by create and edit. $product: AdminProductDetail when editing, null when creating.
+    $type: ProductType. A combo has one bundle price instead of variants, and dates.
     $categories, $sizeTiers, $tags: id => name.
 --}}
 @php
+    $isCombo = $type->value === 'combo';
+
     // The variant rows for Alpine: the old input after a failed save, else the saved variants, else one empty row.
     $oldRows = old('variants');
 
@@ -49,10 +52,14 @@
 @endphp
 
 <x-admin.form-section title="Basics" description="What the product is and where it appears in the menu.">
+    @unless ($product)
+        <input type="hidden" name="type" value="{{ $type->value }}">
+    @endunless
     <x-form.select name="category_id" label="Category" :options="$categories" :value="$product?->categoryId" placeholder="Choose a category" required />
     <div>
         <p class="mb-1 block text-sm font-medium text-ink">Type</p>
-        <p class="text-sm text-muted">{{ $product?->type->label() ?? 'Standard item' }}. Combos and the build-your-own pizza get their own screens in Phases 15 and 16.</p>
+        <p class="text-sm text-muted">{{ $type->label() }}. The type cannot be changed later.</p>
+        <x-form.error name="type" />
     </div>
     <x-form.input name="name" label="Name" :value="$product?->name" required maxlength="150" />
     <x-form.input name="slug" label="Slug" :value="$product?->slug" maxlength="120"
@@ -67,6 +74,26 @@
     </div>
 </x-admin.form-section>
 
+@if ($isCombo)
+<x-admin.form-section title="Bundle price" description="What the whole combo costs. A choice can add an upcharge, for example for a premium pizza.">
+    <div>
+        {{-- A combo is stored with one variant, so it sends one variant row. --}}
+        <input type="hidden" name="variants[0][id]" value="{{ $rows[0]['id'] }}">
+        <input type="hidden" name="variants[0][label]" value="{{ $product ? $rows[0]['label'] : 'Combo' }}">
+        <input type="hidden" name="default_variant" value="0">
+        <x-form.label for="bundle-price" required>Price (৳)</x-form.label>
+        <input id="bundle-price" type="text" inputmode="decimal" name="variants[0][price]" value="{{ $rows[0]['price'] }}" placeholder="1999"
+            @class(['field', 'field-invalid' => $errors->has('variants.0.price')]) @if ($errors->has('variants.0.price')) aria-invalid="true" aria-describedby="variants.0.price-error" @endif>
+        <x-form.error name="variants.0.price" />
+        <x-form.error name="variants" />
+    </div>
+</x-admin.form-section>
+
+<x-admin.form-section title="Limited offer" description="Optional. Outside these dates the combo is not in the shop. Leave both empty for a combo without a time limit.">
+    <x-form.input name="available_from" type="datetime-local" label="Starts" :value="$product?->availableFrom?->format('Y-m-d\TH:i')" />
+    <x-form.input name="available_until" type="datetime-local" label="Ends" :value="$product?->availableUntil?->format('Y-m-d\TH:i')" />
+</x-admin.form-section>
+@else
 <x-admin.form-section title="Variants" description="Sizes or portions, each with its own price in taka. One is the default (chosen when the page opens). The order here is the order on the product page.">
     <div class="space-y-3 sm:col-span-2"
         x-data="{
@@ -156,6 +183,7 @@
         <x-button variant="outline" x-on:click="add()">Add variant</x-button>
     </div>
 </x-admin.form-section>
+@endif
 
 <x-admin.form-section title="Tags" description="Dietary, allergen and flavour badges. Inactive tags are not shown in the shop.">
     <fieldset class="sm:col-span-2">
@@ -172,18 +200,33 @@
     </fieldset>
 </x-admin.form-section>
 
-<x-admin.form-section title="Timing and badges" description="How long the kitchen needs, and the small New and Hot labels.">
+<x-admin.form-section :title="$isCombo ? 'Badges and gift' : 'Timing and badges'" :description="$isCombo ? 'The small New and Hot labels, and whether it is a gift box.' : 'How long the kitchen needs, and the small New and Hot labels.'">
+    @if ($isCombo)
+        {{-- The time of a combo is not typed: it is that of its slowest item. --}}
+        <input type="hidden" name="lead_time_minutes" value="{{ $product?->leadTimeMinutes ?? 0 }}">
+    @else
     <x-form.input name="lead_time_minutes" type="number" label="Minutes to prepare" :value="$product?->leadTimeMinutes ?? 20" required min="0" max="{{ App\Modules\Catalog\Domain\ValueObjects\LeadTime::MAX_MINUTES }}"
         help="A pizza: about 20. Sold from stock, such as a cake: 0. When the stock is gone, switch off &quot;Available today&quot; below." />
+    @endif
     <div class="space-y-4 sm:col-span-2">
         <x-form.toggle name="is_new" label="New" :checked="$product?->isNew ?? false" />
         <x-form.toggle name="is_hot" label="Hot (shown in the home page's hot list)" :checked="$product?->isHot ?? false" />
+        @if ($isCombo)
+            <x-form.toggle name="is_giftable" label="Gift box (on the Gift Boxes page; the checkout asks who it is for)" :checked="$product?->isGiftable ?? false" />
+        @endif
     </div>
 </x-admin.form-section>
 
 <x-admin.form-section title="Visibility" description="Hidden products return 404 in the shop. Sold-out products stay visible but cannot be ordered.">
     <div class="space-y-4 sm:col-span-2">
-        <x-form.toggle name="is_published" label="Published" :checked="$product?->isPublished ?? false" />
+        @if ($isCombo && ! $product)
+            <p class="text-sm text-muted">A new combo is hidden. Publish it when every slot has a choice.</p>
+        @else
+            <div>
+                <x-form.toggle name="is_published" label="Published" :checked="$product?->isPublished ?? false" />
+                <x-form.error name="is_published" />
+            </div>
+        @endif
         <x-form.toggle name="is_available" label="Available today (switch off for sold out)" :checked="$product?->isAvailable ?? true" />
     </div>
 </x-admin.form-section>

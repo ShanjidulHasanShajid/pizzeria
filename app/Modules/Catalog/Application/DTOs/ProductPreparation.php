@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Application\DTOs;
 
 /**
- * Where a product is made and how long it takes.
+ * What an order needs to know about a product: where it is made, how long it takes, and whether it is a gift.
  */
 final readonly class ProductPreparation
 {
@@ -15,5 +15,6 @@ final readonly class ProductPreparation
     public function __construct(
         public string $kitchenStation,
         public int $leadMinutes,
+        public bool $isGiftBox,
     ) {}
 }

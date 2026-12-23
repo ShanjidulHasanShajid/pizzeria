@@ -20,7 +20,7 @@ function shopCard(array $changes = []): ProductCard
         'id' => 1, 'slug' => 'margherita', 'name' => 'Margherita', 'shortDescription' => null, 'type' => ProductType::Standard,
         'fromPrice' => Money::fromTaka(590), 'hasSeveralPrices' => false, 'variantLabels' => ['Regular'], 'imagePath' => null,
         'tags' => [], 'isNew' => false, 'isHot' => false,
-        'isAvailable' => true, 'hasOptions' => false, 'onlyVariantId' => 7, ...$changes,
+        'isAvailable' => true, 'hasOptions' => false, 'onlyVariantId' => 7, 'savings' => Money::zero(), ...$changes,
     ]);
 }
 

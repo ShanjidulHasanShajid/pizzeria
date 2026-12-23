@@ -53,7 +53,7 @@ final class CategorySeeder extends Seeder
                 $category->feature();
             }
 
-            // Combos need their slots first (Phase 15). Until then the category stays out of the menu.
+            // The combos have a page of their own (/meal-deals), so the category is not in the menu twice.
             if ($slug === 'meal-deals') {
                 $category->hideFromMegaMenu();
             }

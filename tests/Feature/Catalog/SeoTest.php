@@ -115,7 +115,7 @@ it('lists visible categories and products in the sitemap', function (): void {
     }
 
     expect($response->headers->get('Content-Type'))->toContain('application/xml')
-        ->and($addresses)->toEqualCanonicalizing(array_map(url(...), ['/', '/menu', '/menu/drinks', '/menu/drinks/coffee', '/product/latte', '/product/sold-out']))
+        ->and($addresses)->toEqualCanonicalizing(array_map(url(...), ['/', '/menu', '/meal-deals', '/gift-boxes', '/menu/drinks', '/menu/drinks/coffee', '/product/latte', '/product/sold-out']))
         ->and((string) $response->getContent())->toContain('<lastmod>2026-11-05</lastmod>');
 });
 

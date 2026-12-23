@@ -10,6 +10,8 @@ use App\Modules\Ordering\Domain\Enums\OrderStatus;
 use App\Modules\Ordering\Domain\Enums\OrderType;
 use App\Modules\Ordering\Domain\Enums\PaymentMethod;
 use App\Modules\Ordering\Domain\Enums\PaymentStatus;
+use App\Modules\Ordering\Domain\ValueObjects\GiftDetails;
+use App\Modules\Ordering\Domain\ValueObjects\OrderComboItem;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Ordering\Domain\ValueObjects\OrderTotals;
 use DateTimeImmutable;
@@ -41,6 +43,7 @@ final readonly class TrackedOrder
         public PaymentStatus $paymentStatus,
         public array $reachedAt,
         public ?string $cancelledReason,
+        public ?GiftDetails $gift,
     ) {}
 
     public static function fromOrder(Order $order): self
@@ -68,6 +71,7 @@ final readonly class TrackedOrder
             $order->paymentStatus(),
             $reachedAt,
             $order->cancelledReason(),
+            $order->gift(),
         );
     }
 
@@ -80,6 +84,7 @@ final readonly class TrackedOrder
             $line->note(),
             $line->quantity()->value(),
             $line->lineTotal(),
+            array_map(fn (OrderComboItem $item): string => $item->description(), $line->comboItems()),
         );
     }
 }

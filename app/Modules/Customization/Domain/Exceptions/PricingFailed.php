@@ -10,6 +10,7 @@ use App\Modules\Shared\Domain\Exceptions\DomainException;
 /**
  * The pricing engine refused a line. $reason says why (for code), the message says it for people.
  * $optionGroupId is the group that broke a rule, or null when the product or size is the reason.
+ * $comboSlotId is the slot of a combo where it happened.
  */
 final class PricingFailed extends DomainException
 {
@@ -17,6 +18,7 @@ final class PricingFailed extends DomainException
         public readonly PricingFailureReason $reason,
         string $message,
         public readonly ?int $optionGroupId = null,
+        public readonly ?int $comboSlotId = null,
     ) {
         parent::__construct($message);
     }
@@ -79,5 +81,41 @@ final class PricingFailed extends DomainException
     public static function optionNotOfferedForSize(string $option, string $variant, ?int $optionGroupId = null): self
     {
         return new self(PricingFailureReason::OptionNotOfferedForSize, "\"{$option}\" is not offered for {$variant}.", $optionGroupId);
+    }
+
+    public static function comboNotReady(string $combo): self
+    {
+        return new self(PricingFailureReason::ComboNotReady, "\"{$combo}\" cannot be ordered yet.");
+    }
+
+    public static function comboOutsideDates(string $combo): self
+    {
+        return new self(PricingFailureReason::ComboOutsideDates, "\"{$combo}\" is a limited offer and cannot be ordered now.");
+    }
+
+    public static function unknownComboSlot(string $combo): self
+    {
+        return new self(PricingFailureReason::UnknownComboSlot, "\"{$combo}\" has changed. Please choose its items again.");
+    }
+
+    public static function comboSlotNotFilled(string $slot, int $quantity, int $comboSlotId): self
+    {
+        return new self(PricingFailureReason::ComboSlotNotFilled, "{$slot}: choose exactly {$quantity}.", comboSlotId: $comboSlotId);
+    }
+
+    public static function choiceNotInSlot(string $slot, int $comboSlotId): self
+    {
+        return new self(PricingFailureReason::ChoiceNotInSlot, "{$slot}: one of the items is not offered here.", comboSlotId: $comboSlotId);
+    }
+
+    public static function choiceNotOffered(string $slot, int $comboSlotId): self
+    {
+        return new self(PricingFailureReason::ChoiceNotOffered, "{$slot}: one of the items is no longer on the menu. Please choose another one.", comboSlotId: $comboSlotId);
+    }
+
+    /** An item inside a combo was refused: the same reason, and the message also names the slot. */
+    public function inComboSlot(string $slot, int $comboSlotId): self
+    {
+        return new self($this->reason, "{$slot}: {$this->getMessage()}", $this->optionGroupId, $comboSlotId);
     }
 }

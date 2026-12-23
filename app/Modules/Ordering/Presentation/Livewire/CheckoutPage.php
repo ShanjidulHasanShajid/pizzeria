@@ -50,6 +50,9 @@ final class CheckoutPage extends Component
         'location_id' => 'locationId',
         'delivery_address' => 'address',
         'time' => 'when',
+        'recipient_name' => 'recipientName',
+        'recipient_phone' => 'recipientPhone',
+        'gift_message' => 'giftMessage',
     ];
 
     /** Which other messages are out of date when a property changes. */
@@ -101,6 +104,13 @@ final class CheckoutPage extends Component
     public string $slot = '';
 
     public string $notes = '';
+
+    /** Only asked, and only used, when a gift box is in the cart. */
+    public string $recipientName = '';
+
+    public string $recipientPhone = '';
+
+    public string $giftMessage = '';
 
     public string $paymentMethod = PaymentMethod::CashOnDelivery->value;
 
@@ -178,6 +188,9 @@ final class CheckoutPage extends Component
                 PaymentMethod::tryFrom($this->paymentMethod) ?? PaymentMethod::CashOnDelivery,
                 Money::fromPoisha($this->seenTotal),
                 $this->saveAddress && $this->addressId === self::NEW_ADDRESS,
+                $this->recipientName,
+                $this->recipientPhone,
+                $this->giftMessage,
             ));
         } catch (ValidationFailed $failure) {
             foreach ($failure->errors() as $field => $messages) {

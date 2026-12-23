@@ -8,14 +8,17 @@ use App\Modules\Catalog\Application\DTOs\ProductFormInput;
 use App\Modules\Catalog\Application\DTOs\VariantInput;
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Entities\Variant;
+use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use DateTimeImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
  * Create and edit form of a product (7.22). The variant rows arrive as an array:
- * variants[0][label], variants[0][price], ... and "default_variant" is the index of the default row.
+ * variants[0][label], variants[0][price], ... (a combo sends one row: its bundle price) and "default_variant" is the index of the default row.
  * Rules with "variants.*." apply to every row (nested validation).
  */
 final class ProductRequest extends FormRequest
@@ -33,6 +36,8 @@ final class ProductRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Only the create form sends the type; it never changes later.
+            'type' => ['sometimes', Rule::in([ProductType::Standard->value, ProductType::Combo->value])],
             'category_id' => ['required', 'integer', 'min:1'],
             'name' => ['required', 'string', 'max:'.Product::NAME_MAX_LENGTH],
             'slug' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
@@ -53,6 +58,11 @@ final class ProductRequest extends FormRequest
             'variants.*.is_available' => ['sometimes', 'boolean'],
             'default_variant' => ['required', 'integer', 'min:0'],
 
+            // Limited offers and gift boxes: only the form of a combo has these fields.
+            'available_from' => ['nullable', 'date'],
+            'available_until' => ['nullable', 'date'],
+            'is_giftable' => ['sometimes', 'boolean'],
+
             'tags' => ['sometimes', 'array'],
             'tags.*' => ['integer', 'min:1', 'distinct'],
         ];
@@ -68,7 +78,7 @@ final class ProductRequest extends FormRequest
             'variants.required' => 'Add at least one variant.',
             'variants.*.label.required' => 'Give every variant a label, for example "Large" or "6 pcs".',
             'variants.*.label.distinct' => 'Two variants have the same label.',
-            'variants.*.price.required' => 'Give every variant a price.',
+            'variants.*.price.required' => 'Enter a price.',
             'variants.*.price.regex' => 'Enter the price in taka, for example 450 or 450.50.',
             'default_variant.required' => 'Choose the default variant.',
         ];
@@ -83,6 +93,12 @@ final class ProductRequest extends FormRequest
             'category_id' => 'category',
             'lead_time_minutes' => 'minutes to prepare',
         ];
+    }
+
+    /** For the create form: does it make a combo? */
+    public function isCombo(): bool
+    {
+        return $this->enum('type', ProductType::class) === ProductType::Combo;
     }
 
     /**
@@ -123,6 +139,16 @@ final class ProductRequest extends FormRequest
             isAvailable: $this->boolean('is_available'),
             variants: $variants,
             tagIds: array_values(array_map(fn (int|string $tag): int => (int) $tag, $tags)),
+            type: $this->enum('type', ProductType::class) ?? ProductType::Standard,
+            availableFrom: $this->moment('available_from'),
+            availableUntil: $this->moment('available_until'),
+            isGiftable: $this->boolean('is_giftable'),
         );
+    }
+
+    /** The admin types local time; the application time zone is Asia/Dhaka. */
+    private function moment(string $field): ?DateTimeImmutable
+    {
+        return $this->date($field)?->toDateTimeImmutable();
     }
 }

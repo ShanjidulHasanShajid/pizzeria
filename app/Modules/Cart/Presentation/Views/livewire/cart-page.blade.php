@@ -51,6 +51,26 @@
 
                             @if ($line->variantLabel !== null)
                                 <p class="text-sm text-muted">{{ $line->variantLabel }}, @money($line->unitPrice) each</p>
+                            @elseif ($line->comboItems !== [])
+                                <p class="text-sm text-muted">@money($line->unitPrice) each</p>
+                                <ul class="mt-1 space-y-1 text-sm text-muted" aria-label="In this combo">
+                                    @foreach ($line->comboItems as $item)
+                                        <li wire:key="line-{{ $line->lineId }}-item-{{ $loop->index }}">
+                                            <span class="font-medium text-ink">{{ $item->quantity }} × {{ $item->productName }}</span>, {{ $item->variantLabel }}
+                                            @if (! $item->upcharge->isZero())
+                                                (+@money($item->upcharge){{ $item->quantity > 1 ? ' each' : '' }})
+                                            @endif
+                                            @foreach ($item->options as $option)
+                                                <span class="block pl-4">
+                                                    {{ $option->groupTitle }}: {{ $option->name }}
+                                                    @if (! $option->charged->isZero())
+                                                        (+@money($option->charged))
+                                                    @endif
+                                                </span>
+                                            @endforeach
+                                        </li>
+                                    @endforeach
+                                </ul>
                             @endif
                             @if ($line->options !== [])
                                 <ul class="mt-1 text-sm text-muted">

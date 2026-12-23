@@ -9,7 +9,9 @@ use App\Modules\Catalog\Domain\Entities\Variant;
 use App\Modules\Catalog\Domain\Repositories\CategoryRepository;
 use App\Modules\Catalog\Domain\Repositories\SizeTierRepository;
 use App\Modules\Catalog\Domain\Repositories\TagRepository;
+use App\Modules\Shared\Domain\Exceptions\InvalidValue;
 use App\Modules\Shared\Domain\Exceptions\ValidationFailed;
+use App\Modules\Shared\Domain\ValueObjects\DateRange;
 use App\Modules\Shared\Domain\ValueObjects\SortOrder;
 
 /**
@@ -42,6 +44,16 @@ final class ProductInputMapper
             if ($this->tags->find($tagId) === null) {
                 throw ValidationFailed::forField('tags', 'Choose existing tags only.');
             }
+        }
+    }
+
+    /** When a limited offer can be ordered. No dates: always. */
+    public function availability(ProductFormInput $form): DateRange
+    {
+        try {
+            return DateRange::between($form->availableFrom, $form->availableUntil);
+        } catch (InvalidValue) {
+            throw ValidationFailed::forField('available_until', 'The end cannot be before the start.');
         }
     }
 

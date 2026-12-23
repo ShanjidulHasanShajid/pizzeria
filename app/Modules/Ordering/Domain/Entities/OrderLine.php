@@ -6,6 +6,7 @@ namespace App\Modules\Ordering\Domain\Entities;
 
 use App\Modules\Ordering\Domain\Enums\OrderLineType;
 use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
+use App\Modules\Ordering\Domain\ValueObjects\OrderComboItem;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shared\Domain\ValueObjects\Quantity;
@@ -13,13 +14,15 @@ use App\Modules\Shared\Domain\ValueObjects\Quantity;
 /**
  * One line of an order. Everything is a copy from the moment of ordering (a snapshot), so a later
  * change of the menu does not change it. It has no methods that change anything.
+ * A combo has its items instead of a size, a kitchen station and options.
  */
 final class OrderLine
 {
     /**
      * @param  ?int  $productId  only for reports and for ordering again; null when the product was deleted for good
      * @param  list<OrderLineOption>  $options
-     * @param  ?LineChoice  $choice  only for ordering again; null in old orders and when the size was deleted for good
+     * @param  ?LineChoice  $choice  only for ordering again; null for a combo, in old orders and when the size was deleted for good
+     * @param  list<OrderComboItem>  $comboItems
      */
     private function __construct(
         private readonly ?int $id,
@@ -33,6 +36,7 @@ final class OrderLine
         private readonly Money $unitPrice,
         private readonly Quantity $quantity,
         private readonly ?LineChoice $choice,
+        private readonly array $comboItems = [],
     ) {}
 
     /**
@@ -55,9 +59,20 @@ final class OrderLine
     }
 
     /**
+     * A new line for a combo with what was picked in it.
+     *
+     * @param  list<OrderComboItem>  $items
+     */
+    public static function combo(int $comboId, string $comboName, array $items, ?string $note, Money $unitPrice, Quantity $quantity): self
+    {
+        return new self(null, OrderLineType::Combo, $comboId, $comboName, '', '', [], $note, $unitPrice, $quantity, null, $items);
+    }
+
+    /**
      * Rebuilds a saved line. Only the mapper and tests call this.
      *
      * @param  list<OrderLineOption>  $options
+     * @param  list<OrderComboItem>  $comboItems
      */
     public static function reconstitute(
         int $id,
@@ -71,8 +86,9 @@ final class OrderLine
         Money $unitPrice,
         Quantity $quantity,
         ?LineChoice $choice = null,
+        array $comboItems = [],
     ): self {
-        return new self($id, $type, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity, $choice);
+        return new self($id, $type, $productId, $productName, $variantLabel, $kitchenStation, $options, $note, $unitPrice, $quantity, $choice, $comboItems);
     }
 
     public function lineTotal(): Money
@@ -100,16 +116,26 @@ final class OrderLine
         return $this->choice;
     }
 
+    /**
+     * @return list<OrderComboItem> empty for a normal product
+     */
+    public function comboItems(): array
+    {
+        return $this->comboItems;
+    }
+
     public function productName(): string
     {
         return $this->productName;
     }
 
+    /** Empty for a combo. */
     public function variantLabel(): string
     {
         return $this->variantLabel;
     }
 
+    /** Empty for a combo: its items have their own. */
     public function kitchenStation(): string
     {
         return $this->kitchenStation;

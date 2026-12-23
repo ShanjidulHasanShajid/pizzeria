@@ -1,4 +1,4 @@
-{{-- Data from HomePresenter. A section without content is left out. The meal deals strip comes in Phase 15. --}}
+{{-- Data from HomePresenter. A section without content is left out. --}}
 <x-layouts.storefront title="Fresh pizza delivered in Dhaka">
     <h1 class="sr-only">{{ $siteName }}</h1>
 
@@ -22,6 +22,9 @@
     @endforeach
     @if ($builderTitle !== '')
         <x-storefront.builder-teaser :title="$builderTitle" :text="$builderText" />
+    @endif
+    @if ($combos !== [])
+        <x-storefront.combos-strip :title="$combosTitle" :combos="$combos" />
     @endif
     @if ($hoursText !== '')
         <x-storefront.hours-strip :text="$hoursText" />

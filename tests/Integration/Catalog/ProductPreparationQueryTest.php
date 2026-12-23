@@ -29,6 +29,15 @@ it('gives kitchen station and lead time of several products with one query', fun
         ->and($preparations[$cake->id]->leadMinutes)->toBe(0);
 });
 
+it('knows a gift box', function (): void {
+    $gift = ProductModel::factory()->giftBox()->create();
+    $combo = ProductModel::factory()->combo()->create();
+    $preparations = $this->query->byIds([$gift->id, $combo->id]);
+
+    expect($preparations[$gift->id]->isGiftBox)->toBeTrue()
+        ->and($preparations[$combo->id]->isGiftBox)->toBeFalse();
+});
+
 it('also knows hidden and deleted products', function (): void {
     $hidden = ($this->product)('Oven', 25);
     $hidden->update(['is_published' => false]);

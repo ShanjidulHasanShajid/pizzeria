@@ -17,16 +17,31 @@ final class EloquentProductOptionsQuery implements ProductOptionsQuery
 {
     public function forProduct(int $productId): array
     {
-        // 4 queries in total (attachments, groups, options, prices), however many groups there are.
+        return $this->forProducts([$productId])[$productId] ?? [];
+    }
+
+    public function forProducts(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        // 4 queries in total (attachments, groups, options, prices), however many products and groups there are.
         $attachments = ProductOptionGroupModel::query()
-            ->where('product_id', $productId)
+            ->whereIn('product_id', $productIds)
             ->whereHas('optionGroup', fn (Builder $group) => $group->where('is_active', true))
             ->with('optionGroup.options.prices')
             ->orderBy('sort')
             ->orderBy('id')
             ->get();
 
-        return array_values($attachments->map(fn (ProductOptionGroupModel $attachment): ProductOptionGroupView => $this->toView($attachment))->all());
+        $groups = [];
+
+        foreach ($attachments as $attachment) {
+            $groups[$attachment->product_id][] = $this->toView($attachment);
+        }
+
+        return $groups;
     }
 
     public function productIdsWithOptions(array $productIds): array

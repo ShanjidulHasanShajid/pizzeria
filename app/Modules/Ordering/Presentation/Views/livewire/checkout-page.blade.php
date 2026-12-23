@@ -9,6 +9,7 @@
 @use('App\Modules\Ordering\Domain\Enums\PaymentMethod')
 @use('App\Modules\Ordering\Domain\ValueObjects\CustomerDetails')
 @use('App\Modules\Ordering\Domain\ValueObjects\FulfilmentDetails')
+@use('App\Modules\Ordering\Domain\ValueObjects\GiftDetails')
 @use('App\Modules\Ordering\Domain\ValueObjects\RequestedTime')
 @use('App\Modules\Ordering\Presentation\Livewire\CheckoutPage')
 @php
@@ -38,6 +39,20 @@
                         <x-form.input name="email" label="Email (optional)" type="email" wire:model="email" autocomplete="email" />
                     </div>
                 </section>
+
+                @if ($cart->hasGiftBox())
+                    <section class="{{ $card }}" aria-labelledby="checkout-gift" wire:key="fields-gift">
+                        <h2 id="checkout-gift" class="font-display text-xl font-bold">Gift box</h2>
+                        <p class="mt-1 text-sm text-muted">Who is it for? Enter the address of this person below if we deliver it.</p>
+                        <div class="mt-4 grid gap-4 md:grid-cols-2">
+                            <x-form.input name="recipientName" label="Name of the recipient" wire:model="recipientName" :required="true" maxlength="{{ GiftDetails::NAME_MAX_LENGTH }}" autocomplete="off" />
+                            <x-form.input name="recipientPhone" label="Mobile number of the recipient" type="tel" wire:model="recipientPhone" :required="true" autocomplete="off" />
+                            <div class="md:col-span-2">
+                                <x-form.textarea name="giftMessage" label="Message on the card (optional)" rows="3" wire:model="giftMessage" maxlength="{{ GiftDetails::MESSAGE_MAX_LENGTH }}" />
+                            </div>
+                        </div>
+                    </section>
+                @endif
 
                 <section class="{{ $card }}" aria-labelledby="checkout-fulfilment">
                     <h2 id="checkout-fulfilment" class="font-display text-xl font-bold">Delivery or pickup</h2>
@@ -161,7 +176,9 @@
                                     <span class="tabular-nums">@money($line->lineTotal())</span>
                                 @endif
                             </div>
-                            @if ($line->canBeOrdered())
+                            @if ($line->isCombo())
+                                <x-ordering::combo-items :items="array_map(fn ($item) => $item->description(), $line->comboItems)" />
+                            @elseif ($line->canBeOrdered())
                                 <p class="text-muted">{{ implode(', ', [$line->variantLabel, ...array_map(fn ($option) => $option->name, $line->options)]) }}</p>
                             @else
                                 <p class="font-medium text-red-700">{{ $line->problem }}</p>

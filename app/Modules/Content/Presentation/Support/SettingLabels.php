@@ -33,7 +33,7 @@ final class SettingLabels
             SettingKey::HotItemsLimit => ['Hot items on the home page', 'A number from 1 to 24.'],
             SettingKey::BuilderTitle => ['Pizza builder: title', null],
             SettingKey::BuilderText => ['Pizza builder: text', null],
-            SettingKey::CombosStripTitle => ['Meal deals: title', null],
+            SettingKey::CombosStripTitle => ['Meal deals: title', 'For the strip with combos on the home page. Leave empty to hide it.'],
             SettingKey::OpeningHoursText => ['Opening hours text', 'For the strip on the home page. Leave empty to hide it.'],
             SettingKey::DeliveryNotice => ['Delivery notice', 'For the bar at the very top. Leave empty to hide it.'],
         };

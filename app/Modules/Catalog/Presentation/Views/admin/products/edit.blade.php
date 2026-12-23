@@ -15,19 +15,25 @@
         </div>
     </x-admin.form-section>
 
-    {{-- Options come from the Customization module. Combos use slots instead (Phase 15). --}}
-    @unless ($product->type->value === 'combo')
+    {{-- A combo has slots. Everything else can have options, which come from the Customization module. --}}
+    @if ($product->type->value === 'combo')
+        <x-admin.form-section title="Combo" description="What the customer picks. Each slot asks for a number of items from its list of choices. Changes here are saved at once. Drag to change the order on the combo page.">
+            <div class="sm:col-span-2">
+                <livewire:catalog.admin.combo-slots :combo-id="$product->id" />
+            </div>
+        </x-admin.form-section>
+    @else
         <x-admin.form-section title="Options" description="Crusts, toppings, dips and other choices for this product. Changes here are saved at once. Drag to change the order on the product page.">
             <div class="sm:col-span-2">
                 <livewire:customization.admin.product-options :product-id="$product->id" />
             </div>
         </x-admin.form-section>
-    @endunless
+    @endif
 
     <form method="POST" action="{{ route('admin.products.update', $product->id) }}" novalidate>
         @csrf
         @method('PUT')
-        @include('catalog::admin.products._form', ['product' => $product])
+        @include('catalog::admin.products._form', ['product' => $product, 'type' => $product->type])
         <x-admin.save-bar :cancel="route('admin.products.index')" label="Save changes" />
     </form>
 </x-layouts.admin>

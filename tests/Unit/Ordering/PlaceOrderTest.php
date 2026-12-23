@@ -12,6 +12,7 @@ use App\Modules\Ordering\Application\UseCases\Checkout\PlaceOrder;
 use App\Modules\Ordering\Application\UseCases\Checkout\QuoteCheckout;
 use App\Modules\Ordering\Domain\Entities\DeliveryZone;
 use App\Modules\Ordering\Domain\Entities\Order;
+use App\Modules\Ordering\Domain\Enums\OrderLineType;
 use App\Modules\Ordering\Domain\Enums\OrderStatus;
 use App\Modules\Ordering\Domain\Enums\OrderType;
 use App\Modules\Ordering\Domain\Enums\PaymentMethod;
@@ -36,6 +37,7 @@ use Tests\Unit\Ordering\Fakes\InMemoryDeliveryZoneRepository;
 use Tests\Unit\Ordering\Fakes\InMemoryOrderRepository;
 use Tests\Unit\Ordering\Fakes\RecordingPublisher;
 use Tests\Unit\Ordering\Fakes\RecordingSavedAddresses;
+use Tests\Unit\Ordering\Fakes\SampleOrder;
 
 /*
 | Thursday 12:00, every branch is open from 11:00 to 23:00. The cart: 2 Margherita (৳450 each, 20 minutes)
@@ -312,4 +314,52 @@ describe('the preview', function (): void {
 
         expect(($this->quote)(new CheckoutChoices(OrderType::Pickup, null, null, ''))->blockingProblems()[0]->field)->toBe('store');
     });
+});
+
+it('copies a combo with everything in it', function (): void {
+    $this->cart->lines = [new CheckoutCartLine(90, 'Family Combo', null, null, [], 'no onions', 2, Money::fromTaka(510), 40, null, null, SampleOrder::comboItems())];
+
+    ($this->place)();
+    $line = $this->orders->orders[array_key_first($this->orders->orders)]->lines()[0];
+
+    expect($line->type())->toBe(OrderLineType::Combo)
+        ->and($line->productId())->toBe(90)
+        ->and($line->productName())->toBe('Family Combo')
+        ->and($line->note())->toBe('no onions')
+        ->and($line->lineTotal()->poisha())->toBe(102_000)
+        ->and($line->comboItems())->toEqual(SampleOrder::comboItems())
+        ->and($line->choice())->toBeNull();
+});
+
+describe('a gift box', function (): void {
+    beforeEach(function (): void {
+        $this->cart->lines = [new CheckoutCartLine(90, 'Gift Combo', null, null, [], null, 1, Money::fromTaka(1020), 40, null, null, SampleOrder::comboItems(), true)];
+    });
+
+    it('goes to somebody', function (): void {
+        ($this->place)(['recipientName' => ' Karim ', 'recipientPhone' => '+880 1812 345678', 'giftMessage' => 'Happy birthday!']);
+        $gift = ($this->saved)()->gift();
+
+        expect($gift?->recipientName)->toBe('Karim')
+            ->and($gift?->recipientPhone->value())->toBe('01812345678')
+            ->and($gift?->message)->toBe('Happy birthday!');
+    });
+
+    it('needs no message', function (): void {
+        ($this->place)(['recipientName' => 'Karim', 'recipientPhone' => '01812345678']);
+
+        expect(($this->saved)()->gift()?->message)->toBeNull();
+    });
+
+    it('is refused without somebody, together with all other problems', function (): void {
+        expect(array_keys(($this->refused)(['address' => ''])))->toEqualCanonicalizing(['delivery_address', 'recipient_name', 'recipient_phone'])
+            ->and(array_keys(($this->refused)(['recipientName' => 'Karim', 'recipientPhone' => '12345', 'giftMessage' => str_repeat('x', 301)])))
+            ->toEqualCanonicalizing(['recipient_phone', 'gift_message']);
+    });
+});
+
+it('forgets gift fields that are sent without a gift box in the cart', function (): void {
+    ($this->place)(['recipientName' => 'Karim', 'recipientPhone' => 'nonsense', 'giftMessage' => 'Hello']);
+
+    expect(($this->saved)()->gift())->toBeNull();
 });

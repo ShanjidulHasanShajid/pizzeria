@@ -6,12 +6,14 @@ namespace App\Modules\Cart\Domain\Entities;
 
 use App\Modules\Cart\Domain\Enums\CartLineType;
 use App\Modules\Cart\Domain\ValueObjects\ChosenOptions;
+use App\Modules\Cart\Domain\ValueObjects\ComboPicks;
 use App\Modules\Cart\Domain\ValueObjects\KitchenNote;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shared\Domain\ValueObjects\Quantity;
 
 /**
- * One line of a cart: what was chosen and how many. It belongs to the Cart aggregate, which
+ * One line of a cart: what was chosen and how many. A normal product has options, a combo has picks
+ * (its product is the combo and its variant the bundle price). It belongs to the Cart aggregate, which
  * guards the rules that need more than one line.
  * lastUnitPrice is what the customer saw last. It is for the message "the price has changed"
  * and is never used to charge anything.
@@ -27,6 +29,7 @@ final class CartLine
         private KitchenNote $note,
         private Quantity $quantity,
         private Money $lastUnitPrice,
+        private ComboPicks $picks,
     ) {}
 
     /** A new line for a normal product. It gets its id when it is saved. */
@@ -38,7 +41,19 @@ final class CartLine
         Quantity $quantity,
         Money $unitPrice,
     ): self {
-        return new self(null, CartLineType::Standard, $productId, $variantId, $options, $note, $quantity, $unitPrice);
+        return new self(null, CartLineType::Standard, $productId, $variantId, $options, $note, $quantity, $unitPrice, ComboPicks::none());
+    }
+
+    /** A new line for a combo. The options belong to the picked items, so the line has none of its own. */
+    public static function combo(
+        int $comboId,
+        int $variantId,
+        ComboPicks $picks,
+        KitchenNote $note,
+        Quantity $quantity,
+        Money $unitPrice,
+    ): self {
+        return new self(null, CartLineType::Combo, $comboId, $variantId, ChosenOptions::none(), $note, $quantity, $unitPrice, $picks);
     }
 
     /** Rebuilds a saved line. Only the mapper (Infrastructure) and tests call this. */
@@ -51,22 +66,24 @@ final class CartLine
         KitchenNote $note,
         Quantity $quantity,
         Money $lastUnitPrice,
+        ?ComboPicks $picks = null,
     ): self {
-        return new self($id, $type, $productId, $variantId, $options, $note, $quantity, $lastUnitPrice);
+        return new self($id, $type, $productId, $variantId, $options, $note, $quantity, $lastUnitPrice, $picks ?? ComboPicks::none());
     }
 
     /** The same line for another cart: without an id, so saving that cart inserts it. */
     public function asNewLine(): self
     {
-        return new self(null, $this->type, $this->productId, $this->variantId, $this->options, $this->note, $this->quantity, $this->lastUnitPrice);
+        return new self(null, $this->type, $this->productId, $this->variantId, $this->options, $this->note, $this->quantity, $this->lastUnitPrice, $this->picks);
     }
 
-    /** Same product, size, options and note, whatever the quantity. Such lines are merged. */
+    /** Same product, size, options, picks and note, whatever the quantity. Such lines are merged. */
     public function isSameItemAs(self $other): bool
     {
         return $this->productId === $other->productId
             && $this->variantId === $other->variantId
             && $this->options->equals($other->options)
+            && $this->picks->equals($other->picks)
             && $this->note->equals($other->note);
     }
 
@@ -114,6 +131,12 @@ final class CartLine
     public function options(): ChosenOptions
     {
         return $this->options;
+    }
+
+    /** What was picked in a combo; empty for a normal product. */
+    public function picks(): ComboPicks
+    {
+        return $this->picks;
     }
 
     public function note(): KitchenNote

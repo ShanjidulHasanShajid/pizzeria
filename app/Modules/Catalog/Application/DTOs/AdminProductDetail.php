@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Application\DTOs;
 
 use App\Modules\Catalog\Domain\Enums\ProductType;
+use DateTimeImmutable;
 
 /**
  * Everything the product edit form and the image manager show.
@@ -32,5 +33,8 @@ final readonly class AdminProductDetail
         public array $variants,
         public array $images,
         public array $tagIds,
+        public ?DateTimeImmutable $availableFrom,
+        public ?DateTimeImmutable $availableUntil,
+        public bool $isGiftable,
     ) {}
 }

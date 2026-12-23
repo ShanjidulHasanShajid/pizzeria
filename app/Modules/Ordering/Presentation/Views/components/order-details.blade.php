@@ -37,6 +37,15 @@
                 <dt class="text-muted">Payment</dt>
                 <dd class="font-medium">{{ $order->paymentMethod->label($order->type) }} ({{ strtolower($order->paymentStatus->label()) }})</dd>
             </div>
+            @if ($order->gift !== null)
+                <div>
+                    <dt class="text-muted">Gift for</dt>
+                    <dd class="font-medium">{{ $order->gift->recipientName }}</dd>
+                    @if ($order->gift->message !== null)
+                        <dd class="whitespace-pre-line font-medium">{{ $order->gift->message }}</dd>
+                    @endif
+                </div>
+            @endif
             @if ($order->notes !== null)
                 <div>
                     <dt class="text-muted">Your notes</dt>
@@ -55,7 +64,11 @@
                         <span class="font-medium">{{ $line->quantity }} × {{ $line->productName }}</span>
                         <span class="tabular-nums">@money($line->lineTotal)</span>
                     </div>
-                    <p class="text-muted">{{ implode(', ', [$line->variantLabel, ...$line->options]) }}</p>
+                    @if ($line->comboItems !== [])
+                        <x-ordering::combo-items :items="$line->comboItems" />
+                    @else
+                        <p class="text-muted">{{ implode(', ', [$line->variantLabel, ...$line->options]) }}</p>
+                    @endif
                     @if ($line->note !== null)
                         <p class="whitespace-pre-line text-muted">Note: {{ $line->note }}</p>
                     @endif

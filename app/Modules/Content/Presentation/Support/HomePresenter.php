@@ -35,6 +35,8 @@ final class HomePresenter
             'rows' => array_map(fn (CategorySection $row): array => ['name' => $row->name, 'slug' => $row->slug, 'products' => $row->products], $page->rows),
             'builderTitle' => $page->settings->builderTitle,
             'builderText' => $page->settings->builderText,
+            'combosTitle' => $page->settings->combosStripTitle,
+            'combos' => $page->combos,
             'hoursText' => $page->settings->openingHoursText,
             'gallery' => $this->gallery($page->gallery),
         ];
