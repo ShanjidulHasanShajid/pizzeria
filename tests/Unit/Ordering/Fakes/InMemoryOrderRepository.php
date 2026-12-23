@@ -22,6 +22,11 @@ final class InMemoryOrderRepository implements OrderRepository
         return $this->orders[$id] ?? null;
     }
 
+    public function findAndLock(int $id): ?Order
+    {
+        return $this->find($id);
+    }
+
     public function findByNumber(OrderNumber $number): ?Order
     {
         return $this->first(fn (Order $order): bool => $order->number()->equals($number));

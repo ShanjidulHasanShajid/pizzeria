@@ -21,6 +21,14 @@ final class EloquentOrderRepository implements OrderRepository
         return $this->firstWhere('id', $id);
     }
 
+    public function findAndLock(int $id): ?Order
+    {
+        // Two queries: only the row of the order is locked, and everything else is read after the lock.
+        $lockedId = OrderModel::query()->whereKey($id)->lockForUpdate()->value('id');
+
+        return $lockedId === null ? null : $this->find($id);
+    }
+
     public function findByNumber(OrderNumber $number): ?Order
     {
         return $this->firstWhere('order_number', $number->value());
