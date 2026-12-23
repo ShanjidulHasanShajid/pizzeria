@@ -2,6 +2,7 @@
     $orderType: OrderType. $zones, $branches: id => label. $hasBranch: the branch that makes the order is known.
     $times: AvailableTimes or null. $earliest: "Today, 12:20 PM" or null. $days, $slots: value => label.
     $problems: field => message, what stands in the way right now. $cart: CheckoutCart. $totals: OrderTotals.
+    $savedAddresses: list of SavedAddress. $canSaveAddress: logged in, and the address book has room.
     $hasZone: a zone is chosen. $canOrder: false while store, cart or minimum stand in the way.
 --}}
 @use('App\Modules\Ordering\Domain\Enums\OrderType')
@@ -51,13 +52,34 @@
                             @if ($zones === [])
                                 <x-alert type="warning">We do not deliver at the moment.</x-alert>
                             @else
+                                @if ($savedAddresses !== [])
+                                    <fieldset class="space-y-3">
+                                        <legend class="text-sm font-medium">Deliver to</legend>
+                                        @foreach ($savedAddresses as $saved)
+                                            <div wire:key="address-{{ $saved->id }}">
+                                                <x-form.radio name="addressId" :value="$saved->id" :label="$saved->label" wire:model.live="addressId" />
+                                                <p class="ml-6 whitespace-pre-line text-sm text-muted">{{ $saved->address }}</p>
+                                            </div>
+                                        @endforeach
+                                        <x-form.radio wire:key="address-new" name="addressId" :value="CheckoutPage::NEW_ADDRESS" label="Another address" wire:model.live="addressId" />
+                                    </fieldset>
+                                @endif
                                 <div>
                                     <x-form.select name="zoneId" id="zone" label="Delivery zone" :options="$zones" placeholder="Choose your zone" :required="true" wire:model.live="zoneId" />
                                     @isset($problems['delivery_zone_id'])
                                         <p class="mt-1 text-sm font-medium text-amber-800" role="status">{{ $problems['delivery_zone_id'] }}</p>
                                     @endisset
                                 </div>
-                                <x-form.textarea name="address" label="Address" rows="3" :required="true" wire:model="address" maxlength="{{ FulfilmentDetails::ADDRESS_MAX_LENGTH }}" autocomplete="street-address" help="House, road, floor and flat." />
+                                @if ($addressId === CheckoutPage::NEW_ADDRESS)
+                                    <div class="space-y-3" wire:key="fields-new-address">
+                                        <x-form.textarea name="address" label="Address" rows="3" :required="true" wire:model="address" maxlength="{{ FulfilmentDetails::ADDRESS_MAX_LENGTH }}" autocomplete="street-address" help="House, road, floor and flat." />
+                                        @if ($canSaveAddress)
+                                            <x-form.checkbox name="saveAddress" label="Save this address in my account" wire:model="saveAddress" />
+                                        @endif
+                                    </div>
+                                @else
+                                    <x-form.error name="address" />
+                                @endif
                             @endif
                         </div>
                     @else

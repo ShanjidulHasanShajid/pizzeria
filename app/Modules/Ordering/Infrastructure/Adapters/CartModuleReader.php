@@ -15,6 +15,7 @@ use App\Modules\Catalog\Application\Queries\ProductPreparationQuery;
 use App\Modules\Ordering\Application\DTOs\CheckoutCart;
 use App\Modules\Ordering\Application\DTOs\CheckoutCartLine;
 use App\Modules\Ordering\Application\Ports\CartReader;
+use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 
 /**
@@ -74,6 +75,7 @@ final class CartModuleReader implements CartReader
             $line->unitPrice,
             $preparation === null ? 0 : $preparation->leadMinutes,
             $line->problem,
+            new LineChoice($line->variantId, $line->choices),
         );
     }
 }

@@ -84,6 +84,13 @@ describe('the list', function (): void {
         expect(($this->numbers)(new AdminOrderFilter(locationId: $this->locationId)))->toBe(['PZ-333333']);
     });
 
+    it('filters by account', function (): void {
+        $userId = User::factory()->create()->id;
+        $this->orders->save(SampleOrder::placed('PZ-444444', userId: $userId));
+
+        expect(($this->numbers)(new AdminOrderFilter(userId: $userId)))->toBe(['PZ-444444']);
+    });
+
     it('counts every status, with the other filters but not with its own', function (): void {
         $counts = $this->query->countByStatus(new AdminOrderFilter(status: OrderStatus::Confirmed, from: new DateTimeImmutable('2026-11-25')));
 

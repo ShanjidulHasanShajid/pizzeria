@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Ordering\Presentation\Livewire;
 
+use App\Modules\Ordering\Application\DTOs\AddressBook;
 use App\Modules\Ordering\Application\DTOs\CheckoutChoices;
 use App\Modules\Ordering\Application\DTOs\CheckoutQuote;
 use App\Modules\Ordering\Application\DTOs\PlaceOrderInput;
+use App\Modules\Ordering\Application\DTOs\SavedAddress;
 use App\Modules\Ordering\Application\Ports\CustomerProfiles;
+use App\Modules\Ordering\Application\Ports\SavedAddresses;
 use App\Modules\Ordering\Application\Queries\CheckoutOptionsQuery;
 use App\Modules\Ordering\Application\UseCases\Checkout\PlaceOrder;
 use App\Modules\Ordering\Application\UseCases\Checkout\QuoteCheckout;
@@ -33,6 +36,8 @@ final class CheckoutPage extends Component
 {
     public const LATER = 'later';
 
+    public const NEW_ADDRESS = 'new';
+
     /** Problems that the page always shows while they exist, so they are no errors of a field. */
     private const ALWAYS_SHOWN = ['store', 'cart', 'minimum'];
 
@@ -51,6 +56,7 @@ final class CheckoutPage extends Component
     private const ALSO_RESETS = [
         'type' => ['zoneId', 'locationId', 'address', 'when'],
         'zoneId' => ['when'],
+        'addressId' => ['address', 'zoneId', 'when'],
         'locationId' => ['when'],
         'day' => ['when'],
         'slot' => ['when'],
@@ -77,7 +83,13 @@ final class CheckoutPage extends Component
 
     public string $locationId = '';
 
+    /** The id of a saved address, or "new". Only for logged-in customers. */
+    public string $addressId = self::NEW_ADDRESS;
+
     public string $address = '';
+
+    /** Keep the new address for the next time. */
+    public bool $saveAddress = false;
 
     /** "asap" or "later"; empty until a branch is known. */
     public string $when = '';
@@ -98,8 +110,11 @@ final class CheckoutPage extends Component
 
     private CheckoutLabels $labels;
 
-    public function boot(QuoteCheckout $quoteCheckout, CheckoutOptionsQuery $options, CheckoutLabels $labels): void
+    private SavedAddresses $savedAddresses;
+
+    public function boot(QuoteCheckout $quoteCheckout, CheckoutOptionsQuery $options, CheckoutLabels $labels, SavedAddresses $savedAddresses): void
     {
+        $this->savedAddresses = $savedAddresses;
         $this->quoteCheckout = $quoteCheckout;
         $this->options = $options;
         $this->labels = $labels;
@@ -123,11 +138,20 @@ final class CheckoutPage extends Component
         if ($options->zones === [] && $options->pickupBranches !== []) {
             $this->type = OrderType::Pickup->value;
         }
+
+        // The default address comes first.
+        $this->useAddress($this->addressBook()->addresses[0] ?? null);
     }
 
     public function updated(string $property): void
     {
         $this->resetErrorBag([$property, ...self::ALSO_RESETS[$property] ?? []]);
+    }
+
+    /** The browser sends only an id. It is looked up among the addresses of this customer. */
+    public function updatedAddressId(): void
+    {
+        $this->useAddress($this->addressBook()->find($this->addressId));
     }
 
     /** 18:30 on another day is another time, so it is chosen again. */
@@ -153,6 +177,7 @@ final class CheckoutPage extends Component
                 $this->notes,
                 PaymentMethod::tryFrom($this->paymentMethod) ?? PaymentMethod::CashOnDelivery,
                 Money::fromPoisha($this->seenTotal),
+                $this->saveAddress && $this->addressId === self::NEW_ADDRESS,
             ));
         } catch (ValidationFailed $failure) {
             foreach ($failure->errors() as $field => $messages) {
@@ -177,6 +202,7 @@ final class CheckoutPage extends Component
         }
 
         $options = $this->options->current();
+        $addressBook = $this->addressBook();
         $problems = [];
 
         foreach ($quote->blockingProblems() as $problem) {
@@ -193,6 +219,8 @@ final class CheckoutPage extends Component
             'orderType' => $this->orderType(),
             'zones' => $this->labels->zones($options->zones),
             'branches' => $this->labels->branches($options->pickupBranches),
+            'savedAddresses' => $addressBook->addresses,
+            'canSaveAddress' => $addressBook->hasRoom,
             'hasBranch' => $quote->branch !== null,
             'times' => $quote->times,
             'earliest' => $quote->times?->earliest === null ? null : $this->labels->moment($quote->times->earliest),
@@ -204,6 +232,24 @@ final class CheckoutPage extends Component
             'hasZone' => $quote->zone !== null,
             'canOrder' => array_intersect_key($problems, array_flip(self::ALWAYS_SHOWN)) === [],
         ]);
+    }
+
+    private function addressBook(): AddressBook
+    {
+        $userId = Auth::id();
+
+        return $userId === null ? AddressBook::none() : $this->savedAddresses->of((int) $userId);
+    }
+
+    /** Fills in the fields. Null: the customer types a new address; the zone stays as it is. */
+    private function useAddress(?SavedAddress $address): void
+    {
+        $this->addressId = $address === null ? self::NEW_ADDRESS : (string) $address->id;
+        $this->address = $address === null ? '' : $address->address;
+
+        if ($address !== null) {
+            $this->zoneId = (string) $address->zoneId;
+        }
     }
 
     private function quote(): CheckoutQuote

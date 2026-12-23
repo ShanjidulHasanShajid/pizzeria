@@ -7,7 +7,7 @@
         <x-admin.table :columns="[['label' => 'Name'], ['label' => 'Phone'], ['label' => 'Email'], ['label' => 'Joined'], ['label' => 'Status'], ['label' => 'Actions']]">
             @forelse ($customers as $customer)
                 <tr>
-                    <td class="px-4 py-3 font-medium">{{ $customer->name }}</td>
+                    <td class="px-4 py-3 font-medium"><a href="{{ route('admin.customers.show', $customer->id) }}" class="text-brand-700 hover:underline">{{ $customer->name }}</a></td>
                     <td class="px-4 py-3">{{ $customer->phone ?? '-' }}</td>
                     <td class="px-4 py-3">{{ $customer->email }}</td>
                     <td class="px-4 py-3">{{ $customer->createdAt->format('d M Y') }}</td>

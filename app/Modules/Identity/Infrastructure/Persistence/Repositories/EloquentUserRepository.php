@@ -11,6 +11,7 @@ use App\Modules\Identity\Domain\ValueObjects\UserRecord;
 use App\Modules\Identity\Infrastructure\Persistence\Models\User;
 use App\Modules\Shared\Domain\ValueObjects\EmailAddress;
 use App\Modules\Shared\Domain\ValueObjects\PhoneNumber;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class EloquentUserRepository implements UserRepository
@@ -81,6 +82,20 @@ final class EloquentUserRepository implements UserRepository
     {
         $model = User::withTrashed()->findOrFail($id);
         $model->is_blocked = $blocked;
+        $model->save();
+    }
+
+    public function anonymize(int $id): void
+    {
+        $model = User::query()->findOrFail($id);
+        DB::table('password_reset_tokens')->where('email', $model->email)->delete();
+
+        $model->name = 'Deleted customer';
+        $model->email = "deleted-{$id}@example.invalid"; // unique, and no mail can ever arrive there
+        $model->phone = null;
+        $model->password = Str::random(60);
+        $model->remember_token = null;
+        $model->email_verified_at = null;
         $model->save();
     }
 

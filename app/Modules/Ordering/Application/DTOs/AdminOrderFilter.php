@@ -18,6 +18,7 @@ final readonly class AdminOrderFilter
      * @param  string  $search  an order number or a phone, also a part of it
      * @param  ?DateTimeImmutable  $from  the first day of ordering
      * @param  ?DateTimeImmutable  $to  the last day of ordering, included
+     * @param  ?int  $userId  only orders of this account
      */
     public function __construct(
         public string $search = '',
@@ -29,5 +30,6 @@ final readonly class AdminOrderFilter
         public ?DateTimeImmutable $to = null,
         public int $page = 1,
         public int $perPage = 25,
+        public ?int $userId = null,
     ) {}
 }

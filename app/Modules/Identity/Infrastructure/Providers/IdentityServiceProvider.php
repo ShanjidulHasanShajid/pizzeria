@@ -66,5 +66,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         // Registration and password-reset requests: 5 per minute per IP address.
         RateLimiter::for('register', fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->ip()));
         RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->ip()));
+        // The profile forms check the password: 10 per minute per user.
+        RateLimiter::for('account-password', fn (Request $request): Limit => Limit::perMinute(10)->by('account:'.$request->user()?->getAuthIdentifier()));
     }
 }

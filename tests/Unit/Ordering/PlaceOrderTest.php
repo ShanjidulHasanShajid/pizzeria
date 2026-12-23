@@ -35,6 +35,7 @@ use Tests\Unit\Ordering\Fakes\FixedSettings;
 use Tests\Unit\Ordering\Fakes\InMemoryDeliveryZoneRepository;
 use Tests\Unit\Ordering\Fakes\InMemoryOrderRepository;
 use Tests\Unit\Ordering\Fakes\RecordingPublisher;
+use Tests\Unit\Ordering\Fakes\RecordingSavedAddresses;
 
 /*
 | Thursday 12:00, every branch is open from 11:00 to 23:00. The cart: 2 Margherita (৳450 each, 20 minutes)
@@ -59,7 +60,7 @@ beforeEach(function (): void {
         new FixedBranches(new Branch(1, 'Gulshan branch', true, true), new Branch(2, 'Dhanmondi branch', true, false)),
         new DailySchedule, $this->settings, $this->zones, new CheckoutRules, new TimeSlots, new VatCalculator, $this->clock,
     );
-    $place = new PlaceOrder($this->cart, $reader, $this->orders, new CountingOrderNumbers, new PassThroughTransactionManager, $this->publisher, $this->clock);
+    $place = new PlaceOrder($this->cart, $reader, $this->orders, new CountingOrderNumbers, new PassThroughTransactionManager, $this->publisher, $this->clock, $this->addresses = new RecordingSavedAddresses);
 
     $this->delivery = new CheckoutChoices(OrderType::Delivery, null, $this->zoneId, 'asap');
     $this->quote = fn (CheckoutChoices $choices) => (new QuoteCheckout($reader))->handle($choices);
@@ -75,7 +76,8 @@ beforeEach(function (): void {
         } catch (ValidationFailed $failure) {
             expect($this->orders->orders)->toBe([])
                 ->and($this->cart->calls)->not->toContain('clear')
-                ->and($this->publisher->events)->toBe([]);
+                ->and($this->publisher->events)->toBe([])
+                ->and($this->addresses->added)->toBe([]);
 
             return $failure->errors();
         }
@@ -108,6 +110,23 @@ describe('placing', function (): void {
             ->and($order->status())->toBe(OrderStatus::Pending)
             ->and($order->placedAt())->toEqual($this->clock->now());
     });
+
+    it('saves the address for a customer who asked for it', function (): void {
+        ($this->place)(['userId' => 7, 'saveAddress' => true]);
+        ($this->place)(['userId' => 7, 'saveAddress' => true]); // a double click
+
+        expect($this->addresses->added)->toBe([[7, 'House 5, Road 11', $this->zoneId]]);
+    });
+
+    it('saves no address for a guest, for a pickup, or when nobody asked', function (Closure $changes): void {
+        ($this->place)($changes->call($this));
+
+        expect($this->orders->orders)->toHaveCount(1)->and($this->addresses->added)->toBe([]);
+    })->with([
+        'guest' => [fn (): array => ['saveAddress' => true]],
+        'pickup' => [fn (): array => ['userId' => 7, 'saveAddress' => true, 'choices' => new CheckoutChoices(OrderType::Pickup, 1, $this->zoneId, 'asap'), 'seenTotal' => Money::fromTaka(1020)]],
+        'not asked' => [fn (): array => ['userId' => 7]],
+    ]);
 
     it('copies the lines', function (): void {
         ($this->place)();

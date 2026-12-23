@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Cart\Infrastructure\Providers;
 
+use App\Modules\Cart\Application\Listeners\ForgetCartOfDeletedAccount;
 use App\Modules\Cart\Application\Listeners\MergeCartOnLogin;
 use App\Modules\Cart\Application\Ports\CartContext;
 use App\Modules\Cart\Application\Ports\CartProducts;
@@ -15,6 +16,7 @@ use App\Modules\Cart\Infrastructure\Adapters\CookieCartContext;
 use App\Modules\Cart\Infrastructure\Adapters\CustomizationLinePricing;
 use App\Modules\Cart\Infrastructure\Persistence\Repositories\EloquentCartRepository;
 use App\Modules\Cart\Infrastructure\Queries\EloquentCartCountQuery;
+use App\Modules\Identity\Application\Events\AccountDeleted;
 use App\Modules\Identity\Application\Events\UserLoggedIn;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -40,6 +42,7 @@ final class CartServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Event::listen(UserLoggedIn::class, MergeCartOnLogin::class);
+        Event::listen(AccountDeleted::class, ForgetCartOfDeletedAccount::class);
     }
 
     protected function moduleName(): string
