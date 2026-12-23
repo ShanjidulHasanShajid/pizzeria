@@ -8,7 +8,9 @@ use App\Modules\Shared\Application\Ports\Clock;
 use App\Modules\Shared\Application\Ports\EventPublisher;
 use App\Modules\Shared\Application\Ports\FileStorage;
 use App\Modules\Shared\Application\Ports\ImageProcessor;
+use App\Modules\Shared\Application\Ports\PdfGenerator;
 use App\Modules\Shared\Application\Ports\TransactionManager;
+use App\Modules\Shared\Infrastructure\Adapters\DompdfPdfGenerator;
 use App\Modules\Shared\Infrastructure\Adapters\InterventionImageProcessor;
 use App\Modules\Shared\Infrastructure\Adapters\LaravelEventPublisher;
 use App\Modules\Shared\Infrastructure\Adapters\LaravelFileStorage;
@@ -44,6 +46,11 @@ final class SharedServiceProvider extends ModuleServiceProvider
         $this->app->bind(
             FileStorage::class,
             fn ($app): FileStorage => new LaravelFileStorage($app->make(FilesystemFactory::class), 'public'),
+        );
+
+        $this->app->bind(
+            PdfGenerator::class,
+            fn (): PdfGenerator => new DompdfPdfGenerator(resource_path('fonts'), storage_path('framework/cache/pdf-fonts')),
         );
     }
 

@@ -17,6 +17,7 @@ enum Ability: string
     // Sections
     case ManageOrders = 'manage-orders';
     case ManageAvailability = 'manage-availability'; // mark options sold out today: also staff
+    case ViewSales = 'view-sales';           // sales amounts and best sellers: not staff
     case ManageCatalog = 'manage-catalog';
     case ManageContent = 'manage-content';  // also reviews and messages
     case ManageSales = 'manage-sales';      // coupons, delivery zones

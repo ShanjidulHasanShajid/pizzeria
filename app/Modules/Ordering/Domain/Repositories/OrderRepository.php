@@ -15,6 +15,12 @@ interface OrderRepository
 {
     public function find(int $id): ?Order;
 
+    /**
+     * For changing an order, inside a transaction: whoever else wants to change it waits until the
+     * transaction is over, and then sees the new status.
+     */
+    public function findAndLock(int $id): ?Order;
+
     public function findByNumber(OrderNumber $number): ?Order;
 
     public function findByIdempotencyKey(IdempotencyKey $key): ?Order;

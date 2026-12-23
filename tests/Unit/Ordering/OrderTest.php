@@ -156,3 +156,20 @@ it('accepts only a proper one-time key', function (string $key, bool $isValid): 
     'odd characters' => ['0123456789abcde;', false],
     'a line end' => ["0123456789abcdef\n", false],
 ]);
+
+it('is paid when a cash order is delivered, and not before', function (): void {
+    foreach ([OrderStatus::Confirmed, OrderStatus::Preparing, OrderStatus::OutForDelivery] as $status) {
+        $this->order->changeStatus($status, '', 3, $this->later);
+        expect($this->order->paymentStatus())->toBe(PaymentStatus::Unpaid);
+    }
+
+    $this->order->changeStatus(OrderStatus::Delivered, '', 3, $this->later);
+
+    expect($this->order->paymentStatus())->toBe(PaymentStatus::Paid);
+});
+
+it('stays unpaid when it is cancelled', function (): void {
+    $this->order->cancel('Out of dough', 3, $this->later);
+
+    expect($this->order->paymentStatus())->toBe(PaymentStatus::Unpaid);
+});

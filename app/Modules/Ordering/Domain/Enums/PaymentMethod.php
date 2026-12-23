@@ -11,6 +11,14 @@ enum PaymentMethod: string
 {
     case CashOnDelivery = 'cash_on_delivery';
 
+    /** The rider or the counter takes the money when the customer gets the order. */
+    public function isPaidAtHandover(): bool
+    {
+        return match ($this) {
+            self::CashOnDelivery => true,
+        };
+    }
+
     public function label(OrderType $type): string
     {
         return match ($this) {

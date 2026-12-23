@@ -25,7 +25,7 @@ use App\Modules\Shared\Domain\ValueObjects\Money;
 use DateTimeImmutable;
 
 /**
- * An order. After placing, only its status can change; everything else stays as it was ordered.
+ * An order. After placing, only its status and its payment status can change; everything else stays as it was ordered.
  * Every change of the status is in its history, and orders are never deleted.
  */
 final class Order extends AggregateRoot
@@ -121,7 +121,10 @@ final class Order extends AggregateRoot
         );
     }
 
-    /** The next step. Cancelling needs a reason, so it has its own method. */
+    /**
+     * The next step. Cancelling needs a reason, so it has its own method.
+     * A cash order is paid when it is delivered or picked up (owner-decided 2026-12-22).
+     */
     public function changeStatus(OrderStatus $new, string $note, ?int $changedBy, DateTimeImmutable $now): void
     {
         if ($new === OrderStatus::Cancelled) {
@@ -134,6 +137,11 @@ final class Order extends AggregateRoot
 
         $old = $this->status;
         $this->moveTo($new, $note === '' ? null : $note, $changedBy, $now);
+
+        if ($new === OrderStatus::Delivered && $this->paymentMethod->isPaidAtHandover()) {
+            $this->paymentStatus = PaymentStatus::Paid;
+        }
+
         $this->record(new OrderStatusChanged($this->number, $old, $new, $now));
     }
 

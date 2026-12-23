@@ -106,7 +106,8 @@ final class CheckoutLabels
         return match ($moment->format(self::DAY)) {
             $now->format(self::DAY) => 'Today',
             $now->modify('+1 day')->format(self::DAY) => 'Tomorrow',
-            default => $moment->format('l, j F'),
+            // Old orders in the admin need the year.
+            default => $moment->format($moment->format('Y') === $now->format('Y') ? 'l, j F' : 'l, j F Y'),
         };
     }
 }
