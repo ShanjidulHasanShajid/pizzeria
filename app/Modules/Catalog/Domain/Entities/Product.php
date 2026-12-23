@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Domain\Entities;
 
 use App\Modules\Catalog\Domain\Enums\ProductType;
+use App\Modules\Catalog\Domain\Exceptions\InvalidCombo;
 use App\Modules\Catalog\Domain\Exceptions\InvalidProductImages;
 use App\Modules\Catalog\Domain\Exceptions\InvalidProductVariants;
 use App\Modules\Catalog\Domain\Exceptions\ProductNotGiftable;
@@ -13,13 +14,16 @@ use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
 use App\Modules\Catalog\Domain\ValueObjects\ProductBadges;
 use App\Modules\Shared\Domain\Entities\AggregateRoot;
 use App\Modules\Shared\Domain\Exceptions\InvalidValue;
+use App\Modules\Shared\Domain\ValueObjects\DateRange;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shared\Domain\ValueObjects\Quantity;
 use App\Modules\Shared\Domain\ValueObjects\Slug;
 use App\Modules\Shared\Domain\ValueObjects\SortOrder;
+use Closure;
 
 /**
  * Something on the menu: a pizza, a side, a drink, a combo or the build-your-own pizza.
- * It is the aggregate root of its variants and images: change them only through Product,
+ * It is the aggregate root of its variants, images and combo slots: change them only through Product,
  * because only Product sees all of them and can keep the rules true.
  * The category and the tags are separate aggregates, so Product keeps only their ids.
  */
@@ -35,6 +39,8 @@ final class Product extends AggregateRoot
      * @param  list<Variant>  $variants
      * @param  list<ProductImage>  $images
      * @param  list<int>  $tagIds
+     * @param  list<ComboSlot>  $slots  only a combo has slots
+     * @param  DateRange  $availability  when a limited-time combo can be ordered; "always" for everything else
      */
     private function __construct(
         private ?int $id,
@@ -53,6 +59,8 @@ final class Product extends AggregateRoot
         private array $variants,
         private array $images,
         private array $tagIds,
+        private array $slots,
+        private DateRange $availability,
     ) {}
 
     /**
@@ -91,15 +99,20 @@ final class Product extends AggregateRoot
             variants: [$firstVariant],
             images: [],
             tagIds: [],
+            slots: [],
+            availability: DateRange::always(),
         );
     }
 
     /**
      * Rebuilds a saved product from stored data. Only the mapper (Infrastructure) calls this.
+     * A published combo without slots is let through: the admin must be able to open and repair it,
+     * and the pricing engine refuses to sell it.
      *
      * @param  list<Variant>  $variants
      * @param  list<ProductImage>  $images
      * @param  list<int>  $tagIds
+     * @param  list<ComboSlot>  $slots
      */
     public static function reconstitute(
         int $id,
@@ -118,13 +131,23 @@ final class Product extends AggregateRoot
         array $variants,
         array $images,
         array $tagIds,
+        array $slots = [],
+        ?DateRange $availability = null,
     ): self {
+        $availability ??= DateRange::always();
+
         self::guardVariants($type, $variants);
         self::guardImages($images);
 
         if ($isGiftable && ! $type->canBeGiftable()) {
             throw ProductNotGiftable::onlyCombos($name);
         }
+
+        if ($type !== ProductType::Combo && ($slots !== [] || self::isLimited($availability))) {
+            throw InvalidCombo::notACombo($name);
+        }
+
+        self::guardSlotNames($slots);
 
         return new self(
             $id,
@@ -143,6 +166,8 @@ final class Product extends AggregateRoot
             $variants,
             $images,
             self::cleanTagIds($tagIds),
+            $slots,
+            $availability,
         );
     }
 
@@ -185,8 +210,13 @@ final class Product extends AggregateRoot
         $this->sort = $sort;
     }
 
+    /** A combo must be complete first: at least one slot, and a choice in every slot. */
     public function publish(): void
     {
+        if ($this->type === ProductType::Combo) {
+            self::guardCompleteSlots($this->slots);
+        }
+
         $this->isPublished = true;
     }
 
@@ -427,6 +457,83 @@ final class Product extends AggregateRoot
         $this->tagIds = self::cleanTagIds($tagIds);
     }
 
+    /** Adds a slot at the end of the combo. It may already have choices. */
+    public function addSlot(ComboSlot $slot): void
+    {
+        $slots = $this->slots();
+        $slot->moveTo($slots === [] ? SortOrder::first() : $slots[count($slots) - 1]->sort()->next());
+
+        $this->applySlots([...$slots, $slot]);
+    }
+
+    public function changeSlot(int $slotId, string $name, Quantity $quantity): void
+    {
+        $this->withSlot($slotId, fn (ComboSlot $slot) => $slot->change($name, $quantity));
+    }
+
+    public function removeSlot(int $slotId): void
+    {
+        $removed = $this->slot($slotId);
+
+        $this->applySlots(array_values(array_filter($this->slots, fn (ComboSlot $slot): bool => $slot !== $removed)));
+    }
+
+    /**
+     * Puts the slots in this order (sort 10, 20, 30 ...). Every slot must appear exactly once.
+     *
+     * @param  list<int>  $slotIds
+     */
+    public function reorderSlots(array $slotIds): void
+    {
+        $expected = array_map(fn (ComboSlot $slot): ?int => $slot->id(), $this->slots);
+        $given = $slotIds;
+        sort($expected);
+        sort($given);
+
+        if ($given !== $expected) {
+            throw InvalidCombo::slotOrderDoesNotMatch();
+        }
+
+        $sort = SortOrder::first();
+
+        foreach ($slotIds as $slotId) {
+            $this->slot($slotId)->moveTo($sort);
+            $sort = $sort->next();
+        }
+    }
+
+    public function addSlotChoice(int $slotId, ComboChoice $choice): void
+    {
+        $this->withSlot($slotId, fn (ComboSlot $slot) => $slot->addChoice($choice));
+    }
+
+    public function changeSlotChoiceUpcharge(int $slotId, int $choiceId, Money $upcharge): void
+    {
+        $this->withSlot($slotId, fn (ComboSlot $slot) => $slot->changeUpcharge($choiceId, $upcharge));
+    }
+
+    public function setDefaultSlotChoice(int $slotId, int $choiceId): void
+    {
+        $this->withSlot($slotId, fn (ComboSlot $slot) => $slot->setDefaultChoice($choiceId));
+    }
+
+    public function removeSlotChoice(int $slotId, int $choiceId): void
+    {
+        $this->withSlot($slotId, fn (ComboSlot $slot) => $slot->removeChoice($choiceId));
+    }
+
+    /**
+     * A limited-time combo can be ordered only in this period. DateRange::always() removes the limit.
+     */
+    public function limitTo(DateRange $availability): void
+    {
+        if ($this->type !== ProductType::Combo) {
+            throw InvalidCombo::notACombo($this->name);
+        }
+
+        $this->availability = $availability;
+    }
+
     public function id(): ?int
     {
         return $this->id;
@@ -527,6 +634,34 @@ final class Product extends AggregateRoot
 
         // Cannot happen once the rules (6.14) are in place: there is always exactly one default.
         throw InvalidProductVariants::notExactlyOneDefault();
+    }
+
+    /**
+     * @return list<ComboSlot> in display order; empty for everything but a combo
+     */
+    public function slots(): array
+    {
+        $slots = $this->slots;
+        usort($slots, fn (ComboSlot $a, ComboSlot $b): int => $a->sort()->value() <=> $b->sort()->value());
+
+        return $slots;
+    }
+
+    /** The saved slot with this id. Read only: change it through this product. */
+    public function slot(int $slotId): ComboSlot
+    {
+        foreach ($this->slots as $slot) {
+            if ($slot->id() === $slotId) {
+                return $slot;
+            }
+        }
+
+        throw InvalidCombo::unknownSlot($slotId);
+    }
+
+    public function availability(): DateRange
+    {
+        return $this->availability;
     }
 
     /**
@@ -634,6 +769,78 @@ final class Product extends AggregateRoot
         if ($defaults !== 1) {
             throw InvalidProductVariants::notExactlyOneDefault();
         }
+    }
+
+    /**
+     * Tries a change on a copy of the slot first, so a broken change leaves the combo untouched.
+     *
+     * @param  Closure(ComboSlot): void  $change
+     */
+    private function withSlot(int $slotId, Closure $change): void
+    {
+        $current = $this->slot($slotId);
+        $changed = clone $current;
+        $change($changed);
+
+        $this->applySlots(array_map(
+            fn (ComboSlot $slot): ComboSlot => $slot === $current ? $changed : $slot,
+            $this->slots,
+        ));
+    }
+
+    /**
+     * While the combo is on the site it must stay complete.
+     *
+     * @param  list<ComboSlot>  $slots
+     */
+    private function applySlots(array $slots): void
+    {
+        if ($this->type !== ProductType::Combo) {
+            throw InvalidCombo::notACombo($this->name);
+        }
+
+        self::guardSlotNames($slots);
+
+        if ($this->isPublished) {
+            self::guardCompleteSlots($slots);
+        }
+
+        $this->slots = $slots;
+    }
+
+    /**
+     * @param  list<ComboSlot>  $slots
+     */
+    private static function guardSlotNames(array $slots): void
+    {
+        foreach ($slots as $position => $slot) {
+            foreach (array_slice($slots, $position + 1) as $other) {
+                if ($slot->hasName($other->name())) {
+                    throw InvalidCombo::duplicateSlotName($other->name());
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  list<ComboSlot>  $slots
+     */
+    private static function guardCompleteSlots(array $slots): void
+    {
+        if ($slots === []) {
+            throw InvalidCombo::noSlots();
+        }
+
+        foreach ($slots as $slot) {
+            if ($slot->choices() === []) {
+                throw InvalidCombo::slotWithoutChoices($slot->name());
+            }
+        }
+    }
+
+    private static function isLimited(DateRange $availability): bool
+    {
+        return $availability->start() !== null || $availability->end() !== null;
     }
 
     /**

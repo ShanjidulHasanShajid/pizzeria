@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Application\UseCases\Products;
 use App\Modules\Catalog\Application\DTOs\CatalogItemInput;
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Entities\Variant;
+use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Domain\Repositories\ProductRepository;
 use App\Modules\Shared\Domain\Exceptions\EntityNotFound;
 use App\Modules\Shared\Domain\Services\SlugGenerator;
@@ -15,7 +16,7 @@ use App\Modules\Shared\Domain\ValueObjects\SortOrder;
 
 /**
  * "Duplicate" (7.30): a new, UNPUBLISHED copy called "<name> (copy)" with the same category,
- * texts, lead time, badges, variants and tags, and a new slug. Images are not copied
+ * texts, lead time, badges, variants, tags and combo slots, and a new slug. Images are not copied
  * (the copy usually gets its own photos). Returns the new id, so the admin can edit the copy.
  */
 final class DuplicateProduct
@@ -60,6 +61,18 @@ final class DuplicateProduct
         $copy->replaceVariants($variants);
         $copy->changeBadges($original->badges());
         $copy->assignTags($original->tagIds());
+
+        if ($original->type() === ProductType::Combo) {
+            foreach ($original->slots() as $slot) {
+                $copy->addSlot($slot->copy());
+            }
+
+            $copy->limitTo($original->availability());
+        }
+
+        if ($original->isGiftable()) {
+            $copy->markGiftable();
+        }
 
         if (! $original->isAvailable()) {
             $copy->markSoldOut();

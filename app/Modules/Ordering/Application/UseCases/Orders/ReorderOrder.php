@@ -8,6 +8,7 @@ use App\Modules\Ordering\Application\DTOs\CustomerOrderInput;
 use App\Modules\Ordering\Application\DTOs\ReorderResult;
 use App\Modules\Ordering\Application\Ports\CartWriter;
 use App\Modules\Ordering\Domain\Entities\OrderLine;
+use App\Modules\Ordering\Domain\Enums\OrderLineType;
 use App\Modules\Ordering\Domain\Repositories\OrderRepository;
 use App\Modules\Ordering\Domain\ValueObjects\OrderNumber;
 use App\Modules\Shared\Domain\Exceptions\EntityNotFound;
@@ -54,6 +55,10 @@ final class ReorderOrder
     {
         $productId = $line->productId();
         $choice = $line->choice();
+
+        if ($productId !== null && $line->type() === OrderLineType::Combo) {
+            return $this->cart->addCombo($productId, $line->comboItems(), $line->note(), $line->quantity()->value());
+        }
 
         // Missing in orders from before Phase 14, and when product or size were deleted for good.
         return $productId === null || $choice === null

@@ -100,6 +100,7 @@ final class InMemoryCartRepository implements CartRepository
                 $line->note(),
                 $line->quantity(),
                 $line->lastUnitPrice(),
+                $line->picks(),
             ),
             $cart->lines(),
         ));

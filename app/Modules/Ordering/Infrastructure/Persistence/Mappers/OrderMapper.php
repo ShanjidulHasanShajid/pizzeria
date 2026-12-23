@@ -11,6 +11,7 @@ use App\Modules\Ordering\Domain\ValueObjects\FulfilmentDetails;
 use App\Modules\Ordering\Domain\ValueObjects\GiftDetails;
 use App\Modules\Ordering\Domain\ValueObjects\IdempotencyKey;
 use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
+use App\Modules\Ordering\Domain\ValueObjects\OrderComboItem;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Ordering\Domain\ValueObjects\OrderNumber;
 use App\Modules\Ordering\Domain\ValueObjects\OrderTotals;
@@ -139,12 +140,9 @@ final class OrderMapper
             'product_name' => $line->productName(),
             'variant_label' => $line->variantLabel(),
             'kitchen_station' => $line->kitchenStation(),
-            'options' => array_map(fn (OrderLineOption $option): array => [
-                'group' => $option->groupTitle,
-                'name' => $option->name,
-                'price' => $option->price->poisha(),
-            ], $line->options()),
+            'options' => $this->optionsToJson($line->options()),
             'option_ids' => $line->choice()?->options,
+            'combo_items' => $line->comboItems() === [] ? null : array_map($this->comboItemToJson(...), $line->comboItems()),
             'note' => $line->note(),
             'unit_price' => $line->unitPrice()->poisha(),
             'quantity' => $line->quantity()->value(),
@@ -174,14 +172,75 @@ final class OrderMapper
             $model->product_name,
             $model->variant_label,
             $model->kitchen_station,
-            array_map(
-                fn (array $option): OrderLineOption => new OrderLineOption($option['group'], $option['name'], Money::fromPoisha($option['price'])),
-                $model->options,
-            ),
+            $this->optionsFromJson($model->options),
             $model->note,
             Money::fromPoisha($model->unit_price),
             Quantity::of($model->quantity),
             $model->variant_id === null || $model->option_ids === null ? null : new LineChoice($model->variant_id, $model->option_ids),
+            array_map($this->comboItemFromJson(...), $model->combo_items ?? []),
+        );
+    }
+
+    /**
+     * @return array{slot_id: int, slot: string, choice_id: int, name: string, variant: string, station: string, quantity: int, upcharge: int, options: list<array{group: string, name: string, price: int}>, option_ids: array<int, list<int>>}
+     */
+    private function comboItemToJson(OrderComboItem $item): array
+    {
+        return [
+            'slot_id' => $item->slotId,
+            'slot' => $item->slotName,
+            'choice_id' => $item->choiceId,
+            'name' => $item->productName,
+            'variant' => $item->variantLabel,
+            'station' => $item->kitchenStation,
+            'quantity' => $item->quantity,
+            'upcharge' => $item->upcharge->poisha(),
+            'options' => $this->optionsToJson($item->options),
+            'option_ids' => $item->optionIds,
+        ];
+    }
+
+    /**
+     * @param  array{slot_id: int, slot: string, choice_id: int, name: string, variant: string, station: string, quantity: int, upcharge: int, options: list<array{group: string, name: string, price: int}>, option_ids: array<int, list<int>>}  $item
+     */
+    private function comboItemFromJson(array $item): OrderComboItem
+    {
+        return new OrderComboItem(
+            $item['slot_id'],
+            $item['slot'],
+            $item['choice_id'],
+            $item['name'],
+            $item['variant'],
+            $item['station'],
+            $item['quantity'],
+            Money::fromPoisha($item['upcharge']),
+            $this->optionsFromJson($item['options']),
+            $item['option_ids'],
+        );
+    }
+
+    /**
+     * @param  list<OrderLineOption>  $options
+     * @return list<array{group: string, name: string, price: int}>
+     */
+    private function optionsToJson(array $options): array
+    {
+        return array_map(fn (OrderLineOption $option): array => [
+            'group' => $option->groupTitle,
+            'name' => $option->name,
+            'price' => $option->price->poisha(),
+        ], $options);
+    }
+
+    /**
+     * @param  list<array{group: string, name: string, price: int}>  $options
+     * @return list<OrderLineOption>
+     */
+    private function optionsFromJson(array $options): array
+    {
+        return array_map(
+            fn (array $option): OrderLineOption => new OrderLineOption($option['group'], $option['name'], Money::fromPoisha($option['price'])),
+            $options,
         );
     }
 

@@ -27,6 +27,15 @@
             <p class="mt-2 whitespace-pre-line border-2 border-black p-2">{{ $ticket->notes }}</p>
         @endif
 
+        @if ($ticket->giftFor !== null)
+            <div class="mt-2 border-2 border-black p-2">
+                <p class="font-bold">GIFT for {{ $ticket->giftFor }}</p>
+                @if ($ticket->giftMessage !== null)
+                    <p class="whitespace-pre-line">{{ $ticket->giftMessage }}</p>
+                @endif
+            </div>
+        @endif
+
         @foreach ($ticket->stations as $station)
             <section class="mt-4 break-inside-avoid">
                 <h2 class="border-b-2 border-black text-xl font-bold uppercase">{{ $station->name }}</h2>
@@ -35,6 +44,9 @@
                         <li class="border-b border-dashed border-black py-2">
                             <p class="text-xl font-bold">{{ $line->quantity }} × {{ $line->productName }}</p>
                             <p>{{ $line->variantLabel }}</p>
+                            @if ($line->combo !== null)
+                                <p class="text-base">Part of: {{ $line->combo }}</p>
+                            @endif
                             @foreach ($line->options as $option)
                                 <p>{{ $option }}</p>
                             @endforeach

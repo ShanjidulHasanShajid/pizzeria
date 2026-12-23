@@ -3,7 +3,6 @@
     $choices: group id => option ids. $line: PricedLineView, or null when the choice is refused ($problem says why).
     $cartProblem: why the cart refused the item, or null.
 --}}
-@use('App\Modules\Customization\Presentation\Support\OptionGroupHint')
 @use('App\Modules\Shared\Domain\ValueObjects\Quantity')
 <div>
     @if ($configuration === null)
@@ -30,64 +29,8 @@
             @endif
 
             @foreach ($configuration->groups as $group)
-                @php
-                    $id = $group->optionGroupId;
-                    $picked = $choices[$id] ?? [];
-                    $isSingle = $group->maximum === 1;
-                    $isFull = ! $isSingle && count($picked) >= $group->maximum;
-                    $hasProblem = $problemGroupId === $id;
-                @endphp
-                <fieldset wire:key="group-{{ $id }}" @if ($hasProblem) aria-describedby="problem-{{ $id }}" @endif>
-                    <legend class="text-base font-semibold text-ink">{{ $group->title }}</legend>
-                    <p class="text-sm text-muted">{{ OptionGroupHint::for($group) }}</p>
-                    @if ($group->description)
-                        <p class="text-sm text-muted">{{ $group->description }}</p>
-                    @endif
-
-                    <div class="mt-2 divide-y divide-line rounded-card border border-line bg-white">
-                        @if ($isSingle && ! $group->isRequired)
-                            <label wire:key="none-{{ $id }}" class="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm">
-                                <input type="radio" name="group-{{ $id }}" value="" wire:model.live="single.{{ $id }}" class="h-4 w-4 border-stone-400 text-brand-600 focus:ring-brand-600">
-                                <span class="flex-1 text-muted">None</span>
-                            </label>
-                        @endif
-                        @foreach ($group->options as $option)
-                            @php
-                                $price = $option->priceFor($variant?->sizeTierId);
-                                $isPicked = in_array($option->id, $picked, true);
-                                $isOff = ! $option->isAvailable || $price === null || ($isFull && ! $isPicked);
-                            @endphp
-                            <label wire:key="option-{{ $option->id }}" class="flex items-center gap-3 px-4 py-2.5 text-sm {{ $isOff ? 'cursor-not-allowed opacity-50' : 'cursor-pointer' }}">
-                                @if ($isSingle)
-                                    <input type="radio" name="group-{{ $id }}" value="{{ $option->id }}" wire:model.live="single.{{ $id }}" @disabled($isOff) class="h-4 w-4 border-stone-400 text-brand-600 focus:ring-brand-600">
-                                @else
-                                    <input type="checkbox" value="{{ $option->id }}" wire:model.live="multiple.{{ $id }}" @disabled($isOff && ! $isPicked) class="h-4 w-4 rounded border-stone-400 text-brand-600 focus:ring-brand-600">
-                                @endif
-                                <span class="flex-1">
-                                    {{ $option->name }}
-                                    @if ($option->isVeg)
-                                        <x-badge variant="veg">Veg</x-badge>
-                                    @endif
-                                </span>
-                                <span class="text-muted">
-                                    @if (! $option->isAvailable)
-                                        Sold out
-                                    @elseif ($price === null)
-                                        Not for this size
-                                    @elseif ($price->isZero())
-                                        Free
-                                    @else
-                                        +@money($price)
-                                    @endif
-                                </span>
-                            </label>
-                        @endforeach
-                    </div>
-
-                    @if ($hasProblem)
-                        <p id="problem-{{ $id }}" class="mt-1 text-sm font-medium text-amber-800" role="status">{{ $problem }}</p>
-                    @endif
-                </fieldset>
+                <x-customization::option-group wire:key="group-{{ $group->optionGroupId }}" :group="$group" :picked="$choices[$group->optionGroupId] ?? []" :size-tier-id="$variant?->sizeTierId"
+                    :path="(string) $group->optionGroupId" :problem="$problemGroupId === $group->optionGroupId ? $problem : null" />
             @endforeach
 
             <div>

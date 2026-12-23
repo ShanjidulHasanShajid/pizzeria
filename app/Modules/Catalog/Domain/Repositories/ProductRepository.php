@@ -21,9 +21,17 @@ interface ProductRepository
     public function findByIds(array $ids): array;
 
     /**
+     * The products of a category and its sub-categories that are not deleted, hidden ones
+     * included, in menu order. Empty for an unknown category.
+     *
+     * @return list<Product>
+     */
+    public function findInCategory(int $categoryId): array;
+
+    /**
      * Saves the whole aggregate in one go and returns the product id:
      * new variants and images are inserted, changed ones updated, removed ones deleted
-     * (variants soft-deleted, images deleted), and the tag links replaced.
+     * (variants soft-deleted, images, combo slots and choices deleted), and the tag links replaced.
      */
     public function save(Product $product): int;
 
@@ -31,6 +39,9 @@ interface ProductRepository
     public function delete(int $id): void;
 
     public function restore(int $id): void;
+
+    /** Is the product a choice in any combo? Combos in the Trash count too. */
+    public function isUsedInCombos(int $id): bool;
 
     /** Looks at deleted rows too. $ignoreId skips the product that is being edited. */
     public function slugExists(Slug $slug, ?int $ignoreId = null): bool;

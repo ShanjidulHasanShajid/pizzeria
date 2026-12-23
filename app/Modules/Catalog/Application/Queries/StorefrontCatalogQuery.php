@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Application\Queries;
 use App\Modules\Catalog\Application\DTOs\CategoryNode;
 use App\Modules\Catalog\Application\DTOs\CategorySection;
 use App\Modules\Catalog\Application\DTOs\CategorySectionRequest;
+use App\Modules\Catalog\Application\DTOs\ComboDetail;
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\ProductDetail;
 use App\Modules\Catalog\Application\DTOs\ProductPricingFacts;
@@ -15,7 +16,7 @@ use App\Modules\Catalog\Application\DTOs\ProductPricingFacts;
  * Read side of the catalog for the shop pages. Returns read DTOs, never entities.
  *
  * Every method except the two for pricing shows only what a customer may see: published products that are not deleted,
- * in active categories that are not deleted. Sold-out products are included (they show
+ * in active categories that are not deleted, and limited offers only while they run. Sold-out products are included (they show
  * the disabled "Sold out" state). Deleted variants never appear.
  */
 interface StorefrontCatalogQuery
@@ -54,6 +55,23 @@ interface StorefrontCatalogQuery
 
     /** The product page, or null (the page then answers 404). */
     public function productDetail(string $slug): ?ProductDetail;
+
+    /** The slots and choices of a combo, or null when customers cannot see it or when it is not a combo. */
+    public function comboDetail(int $comboId): ?ComboDetail;
+
+    /**
+     * All combos, whatever their category, in sort order.
+     *
+     * @return list<ProductCard>
+     */
+    public function combos(?int $limit = null): array;
+
+    /**
+     * The combos that can be sent as a gift, in sort order.
+     *
+     * @return list<ProductCard>
+     */
+    public function giftBoxes(): array;
 
     /**
      * Other products from the same category, without the product itself.

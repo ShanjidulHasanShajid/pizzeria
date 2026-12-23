@@ -32,6 +32,11 @@ final class CatalogItemInUse extends DomainException
         return new self("\"{$name}\" cannot be deleted forever: option prices still use it, also of deleted or flat-priced options. Delete those options forever first, or keep the size in the Trash.");
     }
 
+    public static function productStillInCombos(string $name): self
+    {
+        return new self("\"{$name}\" cannot be deleted forever: it is a choice in a combo, maybe one in the Trash. Take it out of that combo first, or keep it in the Trash.");
+    }
+
     public static function categoryWithProducts(string $name): self
     {
         return new self("\"{$name}\" still has products. Move them to another category or delete them first.");

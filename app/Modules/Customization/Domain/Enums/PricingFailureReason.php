@@ -22,4 +22,10 @@ enum PricingFailureReason: string
     case OptionNotInGroup = 'option_not_in_group';
     case OptionSoldOut = 'option_sold_out';
     case OptionNotOfferedForSize = 'option_not_offered_for_size';
+    case ComboNotReady = 'combo_not_ready';
+    case ComboOutsideDates = 'combo_outside_dates';
+    case UnknownComboSlot = 'unknown_combo_slot';
+    case ComboSlotNotFilled = 'combo_slot_not_filled';
+    case ChoiceNotInSlot = 'choice_not_in_slot';
+    case ChoiceNotOffered = 'choice_not_offered';
 }

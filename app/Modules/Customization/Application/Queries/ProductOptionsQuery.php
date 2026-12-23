@@ -20,6 +20,15 @@ interface ProductOptionsQuery
     public function forProduct(int $productId): array;
 
     /**
+     * The same for several products at once, always with the same number of database queries.
+     * A product without groups is left out.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, list<ProductOptionGroupView>> product id => groups
+     */
+    public function forProducts(array $productIds): array;
+
+    /**
      * Those of the products that have at least one active group, with one query for all of them.
      *
      * @param  list<int>  $productIds

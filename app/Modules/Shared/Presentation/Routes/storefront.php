@@ -13,8 +13,6 @@ use Illuminate\Support\Facades\Route;
 $placeholder = 'shared::storefront.placeholder';
 
 Route::view('/build-your-pizza', $placeholder, ['title' => 'Build your pizza', 'phase' => 16])->name('builder.show');
-Route::view('/gift-boxes', $placeholder, ['title' => 'Gift boxes', 'phase' => 15])->name('gift-boxes.index');
-Route::view('/meal-deals', $placeholder, ['title' => 'Meal deals', 'phase' => 15])->name('meal-deals.index');
 Route::view('/our-story', $placeholder, ['title' => 'Our story', 'phase' => 17])->name('about');
 Route::view('/locations', $placeholder, ['title' => 'Locations', 'phase' => 17])->name('locations.index');
 Route::view('/contact', $placeholder, ['title' => 'Contact us', 'phase' => 17])->name('contact');

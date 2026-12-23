@@ -5,6 +5,7 @@
 <x-layouts.admin title="Products">
     <x-admin.page-header title="Products" :breadcrumbs="[['label' => 'Admin', 'url' => route('admin.dashboard')], ['label' => 'Products']]">
         <x-slot:actions>
+            <x-link-button :href="route('admin.products.create', ['type' => 'combo'])" variant="outline">Add combo</x-link-button>
             <x-link-button :href="route('admin.products.create')">Add product</x-link-button>
         </x-slot:actions>
     </x-admin.page-header>

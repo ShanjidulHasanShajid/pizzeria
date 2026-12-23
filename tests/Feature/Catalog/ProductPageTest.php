@@ -95,12 +95,12 @@ it('starts with the default size, or with the first one that can be ordered', fu
     $this->get('/product/sized')->assertOk()->assertViewHas('product', fn ($detail): bool => $detail->startVariant()->label === $label && $detail->id === $product->id);
 })->with([[true, 'Medium'], [false, 'Small']]);
 
-it('sends builder products to the pizza builder and keeps combos closed for now', function (): void {
+it('sends builder products to the pizza builder and gives combos their own picker', function (): void {
     ($this->product)(['slug' => 'own', 'type' => ProductType::Builder]);
     ($this->product)(['slug' => 'deal', 'type' => ProductType::Combo]);
 
     $this->get('/product/own')->assertOk()->assertSee('href="'.route('builder.show').'"', false)->assertSee('Start building')->assertDontSeeLivewire('customization.product-configurator');
-    $this->get('/product/deal')->assertOk()->assertSee('Customize combo')->assertDontSeeLivewire('customization.product-configurator');
+    $this->get('/product/deal')->assertOk()->assertSeeLivewire('customization.combo-configurator')->assertDontSeeLivewire('customization.product-configurator');
 });
 
 it('shows other products of the category', function (): void {

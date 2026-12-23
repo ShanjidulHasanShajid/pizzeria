@@ -67,16 +67,24 @@ final class ProductController
         ]);
     }
 
-    public function create(AdminCatalogQuery $query): View
+    /** /create makes a standard item, /create?type=combo a combo. */
+    public function create(Request $request, AdminCatalogQuery $query): View
     {
-        return view('catalog::admin.products.create', $this->formOptions($query));
+        $isCombo = $request->string('type')->toString() === ProductType::Combo->value;
+
+        return view('catalog::admin.products.create', [
+            'type' => $isCombo ? ProductType::Combo : ProductType::Standard,
+            ...$this->formOptions($query),
+        ]);
     }
 
     public function store(ProductRequest $request, CreateProduct $createProduct): RedirectResponse
     {
         $id = $this->runFormAction(fn (): int => $createProduct->handle($request->toInput()));
 
-        return redirect()->route('admin.products.edit', $id)->with('success', 'Product created. You can add images below.');
+        return redirect()->route('admin.products.edit', $id)->with('success', $request->isCombo()
+            ? 'Combo created. Now add its slots and choices, then publish it.'
+            : 'Product created. You can add images below.');
     }
 
     public function edit(int $product, AdminCatalogQuery $query): View

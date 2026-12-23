@@ -21,6 +21,7 @@ final readonly class ProductCard
      * @param  bool  $isAvailable  false shows the disabled "Sold out" state
      * @param  bool  $hasOptions  has at least one active option group (crust, toppings ...)
      * @param  ?int  $onlyVariantId  the variant of a product with exactly one; null when there is a choice
+     * @param  Money  $savings  "you save" of a combo; zero for everything else
      */
     public function __construct(
         public int $id,
@@ -38,5 +39,6 @@ final readonly class ProductCard
         public bool $isAvailable,
         public bool $hasOptions,
         public ?int $onlyVariantId,
+        public Money $savings,
     ) {}
 }

@@ -30,7 +30,11 @@
                             <div class="min-w-0 flex-1 text-sm">
                                 <p class="font-semibold text-ink">{{ $line->productName }}</p>
                                 <p class="text-muted">
-                                    {{ $line->quantity }} × {{ $line->variantLabel ?? 'not available' }}@foreach ($line->options as $option), {{ $option->name }}@endforeach
+                                    @if ($line->comboItems !== [])
+                                        {{ $line->quantity }} × combo: {{ implode(', ', array_map(fn ($item) => $item->quantity === 1 ? $item->productName : $item->quantity.' '.$item->productName, $line->comboItems)) }}
+                                    @else
+                                        {{ $line->quantity }} × {{ $line->variantLabel ?? 'not available' }}@foreach ($line->options as $option), {{ $option->name }}@endforeach
+                                    @endif
                                 </p>
                                 @if ($line->status === CartLineStatus::Unavailable)
                                     <p class="font-medium text-red-700">{{ $line->problem }}</p>

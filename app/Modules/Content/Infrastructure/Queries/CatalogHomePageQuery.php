@@ -23,6 +23,8 @@ final class CatalogHomePageQuery implements HomePageQuery
 {
     private const PRODUCTS_PER_TAB = 4;
 
+    private const COMBOS = 3;
+
     public function __construct(
         private readonly SettingsQuery $settings,
         private readonly ContentQuery $content,
@@ -44,6 +46,8 @@ final class CatalogHomePageQuery implements HomePageQuery
             $this->catalog->hotProducts($settings->hotItemsLimit),
             $this->withProducts(array_slice($sections, 0, $tabCount)),
             $this->withProducts(array_slice($sections, $tabCount)),
+            // An empty title switches the strip off, so its combos are not needed either.
+            $settings->combosStripTitle === '' ? [] : $this->catalog->combos(self::COMBOS),
             $this->content->visible(ContentType::GalleryImage),
         );
     }

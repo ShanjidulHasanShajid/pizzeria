@@ -56,7 +56,7 @@ it('shows the content of the admin', function (): void {
         ->assertSee('href="https://example.com/pasta"', false)
         ->assertSee('oven.webp')
         ->assertDontSee('hall.webp')
-        ->assertDontSee('Deals for you'); // comes in Phase 15
+        ->assertDontSee('Deals for you'); // there are no combos
 });
 
 it('shows a slide without a button when the link is missing', function (): void {

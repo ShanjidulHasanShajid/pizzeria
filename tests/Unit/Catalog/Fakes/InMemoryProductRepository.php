@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Catalog\Fakes;
 
+use App\Modules\Catalog\Domain\Entities\ComboChoice;
+use App\Modules\Catalog\Domain\Entities\ComboSlot;
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Entities\ProductImage;
 use App\Modules\Catalog\Domain\Entities\Variant;
@@ -31,6 +33,10 @@ final class InMemoryProductRepository implements ProductRepository
 
     private int $nextImageId = 1;
 
+    private int $nextSlotId = 1;
+
+    private int $nextChoiceId = 1;
+
     private bool $failNextSave = false;
 
     public function find(int $id): ?Product
@@ -55,6 +61,15 @@ final class InMemoryProductRepository implements ProductRepository
         }
 
         return $found;
+    }
+
+    /** Knows no sub-categories: the integration test covers those. */
+    public function findInCategory(int $categoryId): array
+    {
+        return array_values(array_filter(
+            $this->findByIds(array_keys($this->products)),
+            fn (Product $product): bool => $product->categoryId() === $categoryId,
+        ));
     }
 
     public function findTrashed(int $id): ?Product
@@ -101,6 +116,21 @@ final class InMemoryProductRepository implements ProductRepository
         }
 
         unset($this->products[$id], $this->deleted[$id]);
+    }
+
+    public function isUsedInCombos(int $id): bool
+    {
+        foreach ($this->products as $product) {
+            foreach ($product->slots() as $slot) {
+                foreach ($slot->choices() as $choice) {
+                    if ($choice->productId() === $id) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     public function slugExists(Slug $slug, ?int $ignoreId = null): bool
@@ -161,6 +191,21 @@ final class InMemoryProductRepository implements ProductRepository
                 $image->sort(),
             ), $product->images()),
             tagIds: $product->tagIds(),
+            slots: array_map(fn (ComboSlot $slot): ComboSlot => ComboSlot::reconstitute(
+                $slot->id() ?? ($assignIds ? $this->nextSlotId++ : 0),
+                $slot->name(),
+                $slot->quantity(),
+                $slot->sort(),
+                array_map(fn (ComboChoice $choice): ComboChoice => ComboChoice::reconstitute(
+                    $choice->id() ?? ($assignIds ? $this->nextChoiceId++ : 0),
+                    $choice->productId(),
+                    $choice->variantId(),
+                    $choice->upcharge(),
+                    $choice->isDefault(),
+                    $choice->sort(),
+                ), $slot->choices()),
+            ), $product->slots()),
+            availability: $product->availability(),
         );
     }
 }

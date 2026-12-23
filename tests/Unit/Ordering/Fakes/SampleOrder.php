@@ -11,7 +11,9 @@ use App\Modules\Ordering\Domain\Enums\OrderType;
 use App\Modules\Ordering\Domain\Enums\PaymentMethod;
 use App\Modules\Ordering\Domain\ValueObjects\CustomerDetails;
 use App\Modules\Ordering\Domain\ValueObjects\FulfilmentDetails;
+use App\Modules\Ordering\Domain\ValueObjects\GiftDetails;
 use App\Modules\Ordering\Domain\ValueObjects\IdempotencyKey;
+use App\Modules\Ordering\Domain\ValueObjects\OrderComboItem;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Ordering\Domain\ValueObjects\OrderNumber;
 use App\Modules\Ordering\Domain\ValueObjects\OrderTotals;
@@ -27,6 +29,9 @@ use DateTimeZone;
  */
 final class SampleOrder
 {
+    /**
+     * @param  ?list<OrderLine>  $lines  other lines; they must cost ৳1,300 together
+     */
     public static function placed(
         string $number = 'PZ-7K4M2Q',
         string $at = '2026-11-26 12:00',
@@ -36,9 +41,11 @@ final class SampleOrder
         ?int $userId = null,
         ?int $locationId = null,
         ?DateTimeImmutable $scheduledAt = null,
+        ?array $lines = null,
+        ?GiftDetails $gift = null,
     ): Order {
         $isDelivery = $type === OrderType::Delivery;
-        $lines = [
+        $lines ??= [
             self::line('Margherita', 'Medium', 'Oven', 450, 2, 'less spicy', [
                 new OrderLineOption('Crust', 'Thin', Money::fromTaka(50)), new OrderLineOption('Dips', 'Garlic', Money::zero()),
             ]),
@@ -54,12 +61,34 @@ final class SampleOrder
             FulfilmentDetails::reconstitute(
                 $type, $locationId, 'Gulshan', null, $isDelivery ? 'Banani' : null, $isDelivery ? "House 5\nRoad 11" : null, $scheduledAt, 'Ring twice',
             ),
-            null,
+            $gift,
             $lines,
             OrderTotals::of(Money::fromTaka(1300), Money::zero(), Money::fromTaka($isDelivery ? 80 : 0), Money::zero(), true),
             PaymentMethod::CashOnDelivery,
             new DateTimeImmutable($at, new DateTimeZone('Asia/Dhaka')),
         );
+    }
+
+    /**
+     * The same order with 2 Family Combos (৳650 each, no onions) instead. In one of them: 2 Margherita from the
+     * oven and 1 Wings (Truffle +৳30, upcharge ৳50) from the fryer.
+     */
+    public static function withCombo(string $number = 'PZ-7K4M2Q', ?int $userId = null): Order
+    {
+        return self::placed($number, userId: $userId, lines: [OrderLine::reconstitute(
+            1, OrderLineType::Combo, null, 'Family Combo', '', '', [], 'no onions', Money::fromTaka(650), Quantity::of(2), null, self::comboItems(),
+        )]);
+    }
+
+    /**
+     * @return list<OrderComboItem>
+     */
+    public static function comboItems(): array
+    {
+        return [
+            new OrderComboItem(1, 'Pizzas', 11, 'Margherita', 'Large', 'Oven', 2, Money::zero(), [], []),
+            new OrderComboItem(2, 'Sides', 21, 'Wings', '6 pcs', 'Fryer', 1, Money::fromTaka(50), [new OrderLineOption('Flavour', 'Truffle', Money::fromTaka(30))], [5 => [52]]),
+        ];
     }
 
     /**

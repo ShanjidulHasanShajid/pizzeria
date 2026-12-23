@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 final class SitemapController
 {
     /** Route names of pages without parameters. */
-    private const PAGES = ['home', 'menu.index'];
+    private const PAGES = ['home', 'menu.index', 'meal-deals.index', 'gift-boxes.index'];
 
     public function __invoke(SitemapQuery $query): Response
     {

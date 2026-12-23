@@ -91,7 +91,10 @@
             @foreach ($order->lines as $line)
                 <tr>
                     <td>
-                        <strong>{{ $line->productName }}</strong>, {{ $line->variantLabel }}
+                        <strong>{{ $line->productName }}</strong>{{ $line->variantLabel === '' ? '' : ', '.$line->variantLabel }}
+                        @foreach ($line->comboItems as $item)
+                            <p class="muted">{{ $item->description() }}</p>
+                        @endforeach
                         @if ($line->options !== [])
                             <p class="muted">{{ implode(', ', array_map(fn (OrderLineOption $option): string => $option->groupTitle.': '.$option->name, $line->options)) }}</p>
                         @endif

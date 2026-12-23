@@ -66,6 +66,7 @@ final readonly class AdminOrderDetail
                 $line->unitPrice(),
                 $line->quantity()->value(),
                 $line->lineTotal(),
+                $line->comboItems(),
             ), $order->lines()),
             $order->totals(),
             $order->paymentMethod(),

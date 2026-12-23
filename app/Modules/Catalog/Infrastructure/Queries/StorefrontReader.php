@@ -7,7 +7,9 @@ namespace App\Modules\Catalog\Infrastructure\Queries;
 use App\Modules\Catalog\Application\DTOs\CategoryNode;
 use App\Modules\Catalog\Application\DTOs\ProductCard;
 use App\Modules\Catalog\Application\DTOs\TagBadge;
+use App\Modules\Catalog\Application\Ports\ComboSavings;
 use App\Modules\Catalog\Application\Ports\ProductOptions;
+use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Category as CategoryModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\Product as ProductModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductVariant as ProductVariantModel;
@@ -17,30 +19,27 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What the storefront queries share: the visibility rules, and how cards and category nodes are
- * built. The rule "what may a customer see?" lives here and nowhere else.
+ * What the storefront queries share: how cards and category nodes are built, always from visible products.
  */
 final class StorefrontReader
 {
-    public function __construct(private readonly ProductOptions $options) {}
+    public function __construct(
+        private readonly ProductVisibility $visibility,
+        private readonly ProductOptions $options,
+        private readonly ComboSavings $savings,
+    ) {}
 
     /**
-     * Published products that are not deleted and have at least one variant, in an active
-     * category that is not deleted (for a sub-category: whose parent is active too).
+     * Every list of products starts here. See ProductVisibility.
      *
      * @return Builder<ProductModel>
      */
     public function visibleProducts(): Builder
     {
-        return ProductModel::query()
-            ->where('is_published', true)
-            ->whereHas('variants')
-            ->whereHas('category', fn (Builder $category) => $this->onlyVisible($category));
+        return $this->visibility->visibleProducts();
     }
 
     /**
-     * Active categories that are not deleted; for a sub-category the parent must be active too.
-     *
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $categories
@@ -48,11 +47,7 @@ final class StorefrontReader
      */
     public function onlyVisible(Builder $categories): Builder
     {
-        return $categories->where('is_active', true)
-            ->where(function (Builder $topLevelOrActiveParent): void {
-                $topLevelOrActiveParent->whereNull('parent_id')
-                    ->orWhereHas('parent', fn (Builder $parent) => $parent->where('is_active', true));
-            });
+        return $this->visibility->onlyVisible($categories);
     }
 
     /**
@@ -97,8 +92,8 @@ final class StorefrontReader
     }
 
     /**
-     * Cards in the order of the query. Loads what a card needs with 4 extra queries in total,
-     * not 4 per product.
+     * Cards in the order of the query. Loads what a card needs with a few extra queries in
+     * total, not per product.
      *
      * @param  Builder<ProductModel>  $query
      * @return list<ProductCard>
@@ -108,9 +103,15 @@ final class StorefrontReader
         $products = $query->with(['variants', 'mainImage', 'tags'])->get();
         $ids = array_values($products->map(fn (ProductModel $product): int => $product->id)->all());
         $withOptions = $ids === [] ? [] : $this->options->idsWithOptions($ids);
+        $combos = $products->filter(fn (ProductModel $product): bool => $product->type === ProductType::Combo);
+        $savings = $combos->isEmpty() ? [] : $this->savings->of(array_values($combos->map(fn (ProductModel $combo): int => $combo->id)->all()));
 
         return array_values($products->map(
-            fn (ProductModel $product): ProductCard => $this->toCard($product, in_array($product->id, $withOptions, true)),
+            fn (ProductModel $product): ProductCard => $this->toCard(
+                $product,
+                in_array($product->id, $withOptions, true),
+                $savings[$product->id] ?? Money::zero(),
+            ),
         )->all());
     }
 
@@ -171,7 +172,7 @@ final class StorefrontReader
         return '%'.addcslashes($term, '%_\\').'%';
     }
 
-    private function toCard(ProductModel $product, bool $hasOptions): ProductCard
+    private function toCard(ProductModel $product, bool $hasOptions, Money $savings): ProductCard
     {
         $variants = $product->variants->sortBy('sort')->values();
         $available = $variants->where('is_available', true);
@@ -195,6 +196,7 @@ final class StorefrontReader
             isAvailable: $product->is_available && $available->isNotEmpty(),
             hasOptions: $hasOptions,
             onlyVariantId: $variants->count() === 1 ? $variants->first()->id : null,
+            savings: $savings,
         );
     }
 

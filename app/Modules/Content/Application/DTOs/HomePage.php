@@ -19,6 +19,7 @@ final readonly class HomePage
      * @param  list<ProductCard>  $hotProducts
      * @param  list<CategorySection>  $tabs
      * @param  list<CategorySection>  $rows
+     * @param  list<ProductCard>  $combos  for the meal deals strip
      * @param  list<ContentItemView>  $gallery
      */
     public function __construct(
@@ -29,6 +30,7 @@ final readonly class HomePage
         public array $hotProducts,
         public array $tabs,
         public array $rows,
+        public array $combos,
         public array $gallery,
     ) {}
 }

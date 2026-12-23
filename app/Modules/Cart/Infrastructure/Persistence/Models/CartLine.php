@@ -9,14 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A row of cart_lines. The price is in poisha.
+ * A row of cart_lines. The price is in poisha. The shape of selections depends on the type:
+ * standard {"option group id": [option ids]}, combo [{"slot": 1, "choice": 5, "options": {...}}].
  *
  * @property int $id
  * @property int $cart_id
  * @property CartLineType $type
  * @property int $product_id
  * @property int $variant_id
- * @property array<int, list<int>> $selections
+ * @property array<int, mixed> $selections
  * @property string|null $note
  * @property int $quantity
  * @property int $last_unit_price

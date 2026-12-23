@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
  * @property bool $is_giftable
  * @property bool $is_published
  * @property bool $is_available
+ * @property Carbon|null $available_from only for limited-time combos
+ * @property Carbon|null $available_until
  * @property int $sort
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -60,6 +62,8 @@ class Product extends Model
         'is_giftable',
         'is_published',
         'is_available',
+        'available_from',
+        'available_until',
         'sort',
     ];
 
@@ -77,6 +81,8 @@ class Product extends Model
             'is_giftable' => 'boolean',
             'is_published' => 'boolean',
             'is_available' => 'boolean',
+            'available_from' => 'datetime',
+            'available_until' => 'datetime',
             'sort' => 'integer',
         ];
     }
@@ -97,6 +103,16 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);
+    }
+
+    /**
+     * The slots of a combo. Everything else has none.
+     *
+     * @return HasMany<ComboSlot, $this>
+     */
+    public function comboSlots(): HasMany
+    {
+        return $this->hasMany(ComboSlot::class);
     }
 
     /**

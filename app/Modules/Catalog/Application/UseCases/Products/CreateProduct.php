@@ -8,6 +8,7 @@ use App\Modules\Catalog\Application\DTOs\ProductFormInput;
 use App\Modules\Catalog\Application\Services\ProductInputMapper;
 use App\Modules\Catalog\Domain\Entities\Product;
 use App\Modules\Catalog\Domain\Enums\ProductType;
+use App\Modules\Catalog\Domain\Exceptions\InvalidCombo;
 use App\Modules\Catalog\Domain\Exceptions\InvalidProductVariants;
 use App\Modules\Catalog\Domain\Repositories\ProductRepository;
 use App\Modules\Catalog\Domain\ValueObjects\LeadTime;
@@ -19,9 +20,10 @@ use App\Modules\Shared\Domain\ValueObjects\Slug;
 use App\Modules\Shared\Domain\ValueObjects\SortOrder;
 
 /**
- * Creates a standard product with all its variants and tags in one save. Returns its id.
- * Combos (Phase 15) and the build-your-own pizza (Phase 16) are created by their own screens.
- * Images are added on the edit page, once the product exists.
+ * Creates a standard product or a combo with its variants and tags in one save. Returns its id.
+ * Images and the slots of a combo are added on the edit page, once the product exists. So a new
+ * combo cannot be published at once: it has no slots yet.
+ * The build-your-own pizza gets its own screen in Phase 16.
  */
 final class CreateProduct
 {
@@ -34,6 +36,10 @@ final class CreateProduct
 
     public function handle(ProductFormInput $form): int
     {
+        if ($form->type === ProductType::Builder) {
+            throw ValidationFailed::forField('type', 'This type of product cannot be created here.');
+        }
+
         $this->mapper->assertReferencesExist($form);
         $variants = $this->mapper->variants($form);
 
@@ -43,7 +49,7 @@ final class CreateProduct
 
         try {
             $product = Product::create(
-                type: ProductType::Standard,
+                type: $form->type,
                 categoryId: $form->categoryId,
                 name: $form->name,
                 slug: $this->slugFor($form),
@@ -63,8 +69,20 @@ final class CreateProduct
         $product->changeBadges(ProductBadges::of(isNew: $form->isNew, isHot: $form->isHot));
         $product->assignTags($form->tagIds);
 
+        if ($form->type === ProductType::Combo) {
+            $product->limitTo($this->mapper->availability($form));
+
+            if ($form->isGiftable) {
+                $product->markGiftable();
+            }
+        }
+
         if ($form->isPublished) {
-            $product->publish();
+            try {
+                $product->publish();
+            } catch (InvalidCombo $rule) {
+                throw ValidationFailed::forField('is_published', $rule->getMessage());
+            }
         }
 
         if (! $form->isAvailable) {

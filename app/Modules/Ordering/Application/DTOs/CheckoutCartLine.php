@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Ordering\Application\DTOs;
 
 use App\Modules\Ordering\Domain\ValueObjects\LineChoice;
+use App\Modules\Ordering\Domain\ValueObjects\OrderComboItem;
 use App\Modules\Ordering\Domain\ValueObjects\OrderLineOption;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Shared\Domain\ValueObjects\Quantity;
@@ -15,13 +16,14 @@ use App\Modules\Shared\Domain\ValueObjects\Quantity;
 final readonly class CheckoutCartLine
 {
     /**
-     * @param  ?string  $variantLabel  null for a line that cannot be ordered
-     * @param  ?string  $kitchenStation  null when the product is gone
+     * @param  ?string  $variantLabel  null for a combo and for a line that cannot be ordered
+     * @param  ?string  $kitchenStation  null when the product is gone; not used for a combo
      * @param  list<OrderLineOption>  $options
      * @param  ?Money  $unitPrice  null for a line that cannot be ordered
-     * @param  int  $leadMinutes  from ordering until it can be ready
+     * @param  int  $leadMinutes  from ordering until it can be ready; for a combo that of its slowest item
      * @param  ?string  $problem  why the line cannot be ordered
-     * @param  ?LineChoice  $choice  the ids behind the texts, for ordering the same again
+     * @param  ?LineChoice  $choice  the ids behind the texts, for ordering the same again; null for a combo
+     * @param  list<OrderComboItem>  $comboItems  what was picked in a combo; empty for a normal product
      */
     public function __construct(
         public int $productId,
@@ -35,12 +37,20 @@ final readonly class CheckoutCartLine
         public int $leadMinutes,
         public ?string $problem,
         public ?LineChoice $choice = null,
+        public array $comboItems = [],
+        public bool $isGiftBox = false,
     ) {}
 
     /** Null for a line that cannot be ordered. */
     public function lineTotal(): ?Money
     {
         return $this->unitPrice?->multiply(Quantity::of($this->quantity));
+    }
+
+    /** A combo that can be ordered always has items. */
+    public function isCombo(): bool
+    {
+        return $this->comboItems !== [];
     }
 
     public function canBeOrdered(): bool

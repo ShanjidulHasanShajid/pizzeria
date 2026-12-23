@@ -6,8 +6,11 @@ namespace App\Modules\Cart\Infrastructure\Persistence\Mappers;
 
 use App\Modules\Cart\Domain\Entities\Cart;
 use App\Modules\Cart\Domain\Entities\CartLine;
+use App\Modules\Cart\Domain\Enums\CartLineType;
 use App\Modules\Cart\Domain\ValueObjects\CartOwner;
 use App\Modules\Cart\Domain\ValueObjects\ChosenOptions;
+use App\Modules\Cart\Domain\ValueObjects\ComboPick;
+use App\Modules\Cart\Domain\ValueObjects\ComboPicks;
 use App\Modules\Cart\Domain\ValueObjects\KitchenNote;
 use App\Modules\Cart\Infrastructure\Persistence\Models\Cart as CartModel;
 use App\Modules\Cart\Infrastructure\Persistence\Models\CartLine as CartLineModel;
@@ -52,24 +55,50 @@ final class CartMapper
             'type' => $line->type(),
             'product_id' => $line->productId(),
             'variant_id' => $line->variantId(),
-            'selections' => $line->options()->toArray(),
+            'selections' => $line->type() === CartLineType::Combo ? $this->picksToJson($line->picks()) : $line->options()->toArray(),
             'note' => $line->note()->text(),
             'quantity' => $line->quantity()->value(),
             'last_unit_price' => $line->lastUnitPrice()->poisha(),
         ];
     }
 
+    /**
+     * @return list<array{slot: int, choice: int, options: array<int, list<int>>}>
+     */
+    private function picksToJson(ComboPicks $picks): array
+    {
+        return array_map(fn (ComboPick $pick): array => [
+            'slot' => $pick->slotId(),
+            'choice' => $pick->choiceId(),
+            'options' => $pick->options()->toArray(),
+        ], $picks->all());
+    }
+
+    /**
+     * @param  array<int, array{slot: int, choice: int, options: array<int, list<int>>}>  $picks
+     */
+    private function picksFromJson(array $picks): ComboPicks
+    {
+        return ComboPicks::of(...array_map(
+            fn (array $pick): ComboPick => ComboPick::of($pick['slot'], $pick['choice'], ChosenOptions::of($pick['options'])),
+            array_values($picks),
+        ));
+    }
+
     private function toLine(CartLineModel $model): CartLine
     {
+        $isCombo = $model->type === CartLineType::Combo;
+
         return CartLine::reconstitute(
             $model->id,
             $model->type,
             $model->product_id,
             $model->variant_id,
-            ChosenOptions::of($model->selections),
+            $isCombo ? ChosenOptions::none() : ChosenOptions::of($model->selections),
             KitchenNote::of($model->note),
             Quantity::of($model->quantity),
             Money::fromPoisha($model->last_unit_price),
+            $isCombo ? $this->picksFromJson($model->selections) : null,
         );
     }
 }

@@ -10,6 +10,7 @@ final readonly class TrackedOrderLine
 {
     /**
      * @param  list<string>  $options  for example "Crust: Thin"
+     * @param  list<string>  $comboItems  for example "2 × Margherita, Large (Crust: Thin)"
      */
     public function __construct(
         public string $productName,
@@ -18,5 +19,6 @@ final readonly class TrackedOrderLine
         public ?string $note,
         public int $quantity,
         public Money $lineTotal,
+        public array $comboItems = [],
     ) {}
 }

@@ -8,13 +8,21 @@ use App\Modules\Customization\Domain\Entities\Option;
 use App\Modules\Customization\Domain\Entities\OptionGroup;
 use App\Modules\Customization\Domain\Entities\ProductOptionGroup;
 use App\Modules\Customization\Domain\Exceptions\PricingFailed;
+use App\Modules\Customization\Domain\ValueObjects\ComboPick;
+use App\Modules\Customization\Domain\ValueObjects\ComboSelection;
 use App\Modules\Customization\Domain\ValueObjects\LineSelection;
+use App\Modules\Customization\Domain\ValueObjects\PricedCombo;
+use App\Modules\Customization\Domain\ValueObjects\PricedComboItem;
 use App\Modules\Customization\Domain\ValueObjects\PricedLine;
 use App\Modules\Customization\Domain\ValueObjects\PricedOption;
+use App\Modules\Customization\Domain\ValueObjects\PricingCombo;
+use App\Modules\Customization\Domain\ValueObjects\PricingComboSlot;
 use App\Modules\Customization\Domain\ValueObjects\PricingProduct;
 use App\Modules\Customization\Domain\ValueObjects\PricingVariant;
 use App\Modules\Customization\Domain\ValueObjects\SelectionRules;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use App\Modules\Shared\Domain\ValueObjects\Quantity;
+use DateTimeImmutable;
 
 /**
  * The one place where a line is priced (business rules section 4):
@@ -73,6 +81,113 @@ final class PricingEngine
             $pricedOptions,
             $selection->quantity(),
         );
+    }
+
+    /**
+     * Prices a combo (business rules section 6): the bundle price + the upcharge of every pick
+     * + the required options of the picked items. Every slot must be filled exactly.
+     *
+     * @param  list<ProductOptionGroup>  $attachments  the option groups attached to the items of the combo
+     * @param  list<OptionGroup>  $groups  those option groups, with their options
+     */
+    public function priceCombo(PricingCombo $combo, ComboSelection $selection, array $attachments, array $groups, DateTimeImmutable $now): PricedCombo
+    {
+        if ($selection->comboId() !== $combo->id()) {
+            throw PricingFailed::wrongProduct();
+        }
+
+        if (! $combo->isPublished()) {
+            throw PricingFailed::productUnpublished($combo->name());
+        }
+
+        if (! $combo->isAvailable()) {
+            throw PricingFailed::productSoldOut($combo->name());
+        }
+
+        if (! $combo->availability()->isActiveAt($now)) {
+            throw PricingFailed::comboOutsideDates($combo->name());
+        }
+
+        if ($combo->slots() === []) {
+            throw PricingFailed::comboNotReady($combo->name());
+        }
+
+        $slotIds = array_map(fn (PricingComboSlot $slot): int => $slot->id(), $combo->slots());
+
+        if (array_diff($selection->slotIds(), $slotIds) !== []) {
+            throw PricingFailed::unknownComboSlot($combo->name());
+        }
+
+        // Optional extras are not offered inside a combo, so the items are priced without those groups.
+        $required = array_values(array_filter(
+            $attachments,
+            fn (ProductOptionGroup $attachment): bool => $attachment->rules()->isRequired(),
+        ));
+        $items = [];
+
+        foreach ($combo->slots() as $slot) {
+            $picks = $selection->picksFor($slot->id());
+
+            if (count($picks) !== $slot->quantity()->value()) {
+                throw PricingFailed::comboSlotNotFilled($slot->name(), $slot->quantity()->value(), $slot->id());
+            }
+
+            foreach ($picks as $pick) {
+                $items[] = $this->priceComboItem($slot, $pick, $required, $groups);
+            }
+        }
+
+        return PricedCombo::fromParts($combo, $items, $selection->quantity());
+    }
+
+    /**
+     * "You save": what the default choices cost on their own, minus what the combo costs with them.
+     * Zero when the combo is not cheaper, or when a default choice is no longer on the menu.
+     * Required options are left out: they cost the same on both sides.
+     */
+    public function comboSavings(PricingCombo $combo): Money
+    {
+        $separately = Money::zero();
+        $together = $combo->bundle()->price();
+
+        foreach ($combo->slots() as $slot) {
+            $choice = $slot->defaultChoice();
+            $variant = $choice?->variant();
+
+            if ($choice === null || $variant === null) {
+                return Money::zero();
+            }
+
+            $separately = $separately->add($variant->price()->multiply($slot->quantity()));
+            $together = $together->add($choice->upcharge()->multiply($slot->quantity()));
+        }
+
+        return $separately->isGreaterThan($together) ? $separately->subtract($together) : Money::zero();
+    }
+
+    /**
+     * The item goes through price(), so "sold out" and the option rules are the same as everywhere.
+     *
+     * @param  list<ProductOptionGroup>  $required
+     * @param  list<OptionGroup>  $groups
+     */
+    private function priceComboItem(PricingComboSlot $slot, ComboPick $pick, array $required, array $groups): PricedComboItem
+    {
+        $choice = $slot->choice($pick->choiceId()) ?? throw PricingFailed::choiceNotInSlot($slot->name(), $slot->id());
+        $item = $choice->item();
+        $variant = $choice->variant();
+
+        if ($item === null || $variant === null) {
+            throw PricingFailed::choiceNotOffered($slot->name(), $slot->id());
+        }
+
+        try {
+            $line = $this->price($item, LineSelection::of($item->id(), $variant->id(), $pick->options(), Quantity::of(1)), $required, $groups);
+        } catch (PricingFailed $refused) {
+            throw $refused->inComboSlot($slot->name(), $slot->id());
+        }
+
+        return new PricedComboItem($slot->id(), $slot->name(), $choice->id(), $choice->upcharge(), $line);
     }
 
     /**

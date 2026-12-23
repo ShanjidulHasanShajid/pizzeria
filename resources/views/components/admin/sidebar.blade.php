@@ -8,7 +8,7 @@
             ['Categories', 'admin.categories.index', 'manage-catalog'], ['Products', 'admin.products.index', 'manage-catalog'],
             ['Size Tiers', 'admin.size-tiers.index', 'manage-catalog'], ['Tags', 'admin.tags.index', 'manage-catalog'],
             ['Kitchen Stations', 'admin.kitchen-stations.index', 'manage-catalog'], ['Option Groups', 'admin.option-groups.index', 'manage-catalog'],
-            ['Combos', 'admin.combos.index', 'manage-catalog'], ['Pizza Builder', 'admin.pizza-builder.edit', 'manage-catalog'],
+            ['Pizza Builder', 'admin.pizza-builder.edit', 'manage-catalog'],
         ]],
         ['label' => 'Content', 'items' => [
             ['Home', 'admin.home.edit', 'manage-content'], ['Hero Slides', 'admin.hero-slides.index', 'manage-content'],
@@ -57,7 +57,8 @@
                     @foreach ($group['items'] as [$label, $route])
                         @php
                             $live = Route::has($route);
-                            $pattern = $route === 'admin.dashboard' ? $route : Str::beforeLast($route, '.').'.*';
+                            // "admin.orders.index" is active on every admin.orders.* page; "admin.dashboard" only on itself.
+                            $pattern = substr_count($route, '.') === 1 ? $route : Str::beforeLast($route, '.').'.*';
                             $active = $live && request()->routeIs($pattern);
                         @endphp
                         <li>

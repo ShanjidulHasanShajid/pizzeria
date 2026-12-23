@@ -27,10 +27,10 @@ final class EloquentProductPreparationQuery implements ProductPreparationQuery
             ->join('kitchen_stations', 'kitchen_stations.id', '=', 'categories.kitchen_station_id')
             ->whereIn('products.id', $ids)
             ->toBase()
-            ->get(['products.id', 'products.lead_time_minutes', 'kitchen_stations.name as station']);
+            ->get(['products.id', 'products.lead_time_minutes', 'products.is_giftable', 'kitchen_stations.name as station']);
 
         foreach ($rows as $row) {
-            $preparations[(int) $row->id] = new ProductPreparation((string) $row->station, (int) $row->lead_time_minutes);
+            $preparations[(int) $row->id] = new ProductPreparation((string) $row->station, (int) $row->lead_time_minutes, (bool) $row->is_giftable);
         }
 
         return $preparations;

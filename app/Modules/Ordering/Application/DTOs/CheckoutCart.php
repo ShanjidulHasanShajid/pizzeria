@@ -32,6 +32,12 @@ final readonly class CheckoutCart
         return false;
     }
 
+    /** Then the checkout asks who it is for. */
+    public function hasGiftBox(): bool
+    {
+        return array_any($this->lines, fn (CheckoutCartLine $line): bool => $line->isGiftBox);
+    }
+
     /** Of the lines that can be ordered. */
     public function subtotal(): Money
     {
