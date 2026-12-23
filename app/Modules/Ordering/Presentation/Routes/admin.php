@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\Ordering\Presentation\Http\Controllers\Admin\DashboardController;
 use App\Modules\Ordering\Presentation\Http\Controllers\Admin\DeliveryZoneController;
 use App\Modules\Ordering\Presentation\Http\Controllers\Admin\OrderController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded with prefix "/admin", names "admin." and middleware web + auth + staff (ModuleServiceProvider).
+
+// The first page of the admin area, for everybody who may open it.
+Route::get('/', DashboardController::class)->name('dashboard');
 
 Route::middleware('can:manage-sales')
     ->prefix('delivery-zones')
@@ -38,4 +42,5 @@ Route::middleware('can:manage-orders')
         Route::patch('/{order}/status', 'changeStatus')->name('change-status');
         Route::patch('/{order}/cancel', 'cancel')->name('cancel');
         Route::get('/{order}/kitchen-ticket', 'kitchenTicket')->name('kitchen-ticket');
+        Route::get('/{order}/invoice', 'invoice')->name('invoice');
     });

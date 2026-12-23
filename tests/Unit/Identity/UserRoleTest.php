@@ -10,7 +10,7 @@ $expected = [
     'staff' => [Ability::AccessAdmin, Ability::ManageOrders, Ability::ManageAvailability],
     'admin' => [
         Ability::AccessAdmin, Ability::ManageOrders, Ability::ManageAvailability, Ability::AccessAdminSections, Ability::ManageCatalog,
-        Ability::ManageContent, Ability::ManageSales, Ability::ManageSettings, Ability::ManageCustomers,
+        Ability::ManageContent, Ability::ManageSales, Ability::ManageSettings, Ability::ManageCustomers, Ability::ViewSales,
     ],
     'super_admin' => Ability::cases(),
 ];

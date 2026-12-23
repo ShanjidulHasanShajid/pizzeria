@@ -10,12 +10,14 @@ use App\Modules\Ordering\Application\Ports\CartReader;
 use App\Modules\Ordering\Application\Ports\CustomerProfiles;
 use App\Modules\Ordering\Application\Ports\OrderNumberGenerator;
 use App\Modules\Ordering\Application\Ports\SettingsReader;
+use App\Modules\Ordering\Application\Ports\SoldOutItems;
 use App\Modules\Ordering\Application\Ports\UserNames;
 use App\Modules\Ordering\Application\Queries\AdminDeliveryZoneQuery;
 use App\Modules\Ordering\Application\Queries\AdminOrderQuery;
 use App\Modules\Ordering\Application\Queries\CheckoutOptionsQuery;
 use App\Modules\Ordering\Application\Queries\DeliveryZoneUsageQuery;
 use App\Modules\Ordering\Application\Queries\OrderTrackingQuery;
+use App\Modules\Ordering\Application\Queries\SalesQuery;
 use App\Modules\Ordering\Domain\Repositories\DeliveryZoneRepository;
 use App\Modules\Ordering\Domain\Repositories\OrderRepository;
 use App\Modules\Ordering\Infrastructure\Adapters\CartModuleReader;
@@ -24,6 +26,7 @@ use App\Modules\Ordering\Infrastructure\Adapters\ContentBranchSchedule;
 use App\Modules\Ordering\Infrastructure\Adapters\ContentSettingsReader;
 use App\Modules\Ordering\Infrastructure\Adapters\IdentityCustomerProfiles;
 use App\Modules\Ordering\Infrastructure\Adapters\IdentityUserNames;
+use App\Modules\Ordering\Infrastructure\Adapters\MenuSoldOutItems;
 use App\Modules\Ordering\Infrastructure\Adapters\RandomOrderNumberGenerator;
 use App\Modules\Ordering\Infrastructure\Persistence\Repositories\EloquentDeliveryZoneRepository;
 use App\Modules\Ordering\Infrastructure\Persistence\Repositories\EloquentOrderRepository;
@@ -32,6 +35,7 @@ use App\Modules\Ordering\Infrastructure\Queries\EloquentAdminOrderQuery;
 use App\Modules\Ordering\Infrastructure\Queries\EloquentCheckoutOptionsQuery;
 use App\Modules\Ordering\Infrastructure\Queries\EloquentDeliveryZoneUsageQuery;
 use App\Modules\Ordering\Infrastructure\Queries\EloquentOrderTrackingQuery;
+use App\Modules\Ordering\Infrastructure\Queries\EloquentSalesQuery;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -52,6 +56,7 @@ final class OrderingServiceProvider extends ModuleServiceProvider
         OrderRepository::class => EloquentOrderRepository::class,
         OrderTrackingQuery::class => EloquentOrderTrackingQuery::class,
         AdminOrderQuery::class => EloquentAdminOrderQuery::class,
+        SalesQuery::class => EloquentSalesQuery::class,
         CheckoutOptionsQuery::class => EloquentCheckoutOptionsQuery::class,
         OrderNumberGenerator::class => RandomOrderNumberGenerator::class,
         Branches::class => ContentBranches::class,
@@ -60,6 +65,7 @@ final class OrderingServiceProvider extends ModuleServiceProvider
         CartReader::class => CartModuleReader::class,
         CustomerProfiles::class => IdentityCustomerProfiles::class,
         UserNames::class => IdentityUserNames::class,
+        SoldOutItems::class => MenuSoldOutItems::class,
     ];
 
     public function boot(): void

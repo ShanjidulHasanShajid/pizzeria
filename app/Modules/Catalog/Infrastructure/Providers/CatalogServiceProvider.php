@@ -11,6 +11,7 @@ use App\Modules\Catalog\Application\Queries\MenuQuery;
 use App\Modules\Catalog\Application\Queries\ProductPreparationQuery;
 use App\Modules\Catalog\Application\Queries\ProductSummaryQuery;
 use App\Modules\Catalog\Application\Queries\SitemapQuery;
+use App\Modules\Catalog\Application\Queries\SoldOutProductsQuery;
 use App\Modules\Catalog\Application\Queries\StorefrontCatalogQuery;
 use App\Modules\Catalog\Domain\Repositories\CategoryRepository;
 use App\Modules\Catalog\Domain\Repositories\KitchenStationRepository;
@@ -29,6 +30,7 @@ use App\Modules\Catalog\Infrastructure\Queries\EloquentMenuQuery;
 use App\Modules\Catalog\Infrastructure\Queries\EloquentProductPreparationQuery;
 use App\Modules\Catalog\Infrastructure\Queries\EloquentProductSummaryQuery;
 use App\Modules\Catalog\Infrastructure\Queries\EloquentSitemapQuery;
+use App\Modules\Catalog\Infrastructure\Queries\EloquentSoldOutProductsQuery;
 use App\Modules\Catalog\Infrastructure\Queries\EloquentStorefrontCatalogQuery;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -55,6 +57,7 @@ final class CatalogServiceProvider extends ModuleServiceProvider
         SitemapQuery::class => EloquentSitemapQuery::class,
         ProductSummaryQuery::class => EloquentProductSummaryQuery::class,
         ProductPreparationQuery::class => EloquentProductPreparationQuery::class,
+        SoldOutProductsQuery::class => EloquentSoldOutProductsQuery::class,
         SizeTierPrices::class => CustomizationSizeTierPrices::class,
         ProductOptions::class => CustomizationProductOptions::class,
     ];

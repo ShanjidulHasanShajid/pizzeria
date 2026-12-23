@@ -11,6 +11,7 @@
     <x-admin.page-header :title="'Order '.$order->number" :breadcrumbs="[['label' => 'Admin', 'url' => route('admin.dashboard')], ['label' => 'Orders', 'url' => route('admin.orders.index')], ['label' => $order->number]]">
         <x-slot:actions>
             <x-link-button :href="route('admin.orders.kitchen-ticket', $order->id)" variant="outline" target="_blank">Kitchen ticket</x-link-button>
+            <x-link-button :href="route('admin.orders.invoice', $order->id)" variant="outline">Invoice (PDF)</x-link-button>
         </x-slot:actions>
     </x-admin.page-header>
 

@@ -47,6 +47,7 @@ enum UserRole: string
             Ability::ManageAvailability => $this->isStaffOrAbove(),
 
             Ability::AccessAdminSections,
+            Ability::ViewSales,
             Ability::ManageCatalog,
             Ability::ManageContent,
             Ability::ManageSales,

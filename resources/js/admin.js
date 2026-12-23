@@ -7,6 +7,13 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('newOrderAlert', newOrderAlert);
 });
 
+// Chart.js is big, so only the page with the chart loads it.
+const salesChart = document.querySelector('[data-sales-chart]');
+
+if (salesChart) {
+    import('./sales-chart').then(({ default: draw }) => draw(salesChart));
+}
+
 // Any <ul data-sortable> becomes drag-to-reorder. Each item needs data-id,
 // and its drag handle needs data-handle. After a drop, the list sends a
 // "sorted" event whose detail.ids is the new order of the ids.

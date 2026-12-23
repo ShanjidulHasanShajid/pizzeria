@@ -6,6 +6,7 @@ namespace App\Modules\Ordering\Presentation\Http\Controllers\Admin;
 
 use App\Modules\Ordering\Application\DTOs\Branch;
 use App\Modules\Ordering\Application\Ports\Branches;
+use App\Modules\Ordering\Application\Ports\SettingsReader;
 use App\Modules\Ordering\Application\Queries\AdminOrderQuery;
 use App\Modules\Ordering\Application\UseCases\Orders\CancelOrder;
 use App\Modules\Ordering\Application\UseCases\Orders\ChangeOrderStatus;
@@ -16,6 +17,7 @@ use App\Modules\Ordering\Presentation\Http\Requests\CancelOrderRequest;
 use App\Modules\Ordering\Presentation\Http\Requests\ChangeOrderStatusRequest;
 use App\Modules\Ordering\Presentation\Support\CheckoutLabels;
 use App\Modules\Ordering\Presentation\Support\OrderListFilter;
+use App\Modules\Shared\Application\Ports\PdfGenerator;
 use App\Modules\Shared\Domain\Exceptions\EntityNotFound;
 use App\Modules\Shared\Domain\Exceptions\ValidationFailed;
 use App\Modules\Shared\Presentation\Support\ValidationFailedTranslator;
@@ -23,9 +25,10 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
- * The orders for the staff: list, one order, its next step, cancelling, kitchen ticket.
+ * The orders for the staff: list, one order, its next step, cancelling, kitchen ticket, invoice.
  * Routes require "manage-orders".
  */
 final class OrderController
@@ -70,6 +73,17 @@ final class OrderController
         return view('ordering::admin.orders.kitchen-ticket', [
             'ticket' => $this->orders->kitchenTicket($order) ?? abort(404),
             'labels' => $this->labels,
+        ]);
+    }
+
+    public function invoice(int $order, SettingsReader $settings, PdfGenerator $pdf): Response
+    {
+        $detail = $this->orders->order($order) ?? abort(404);
+        $html = view('ordering::admin.orders.invoice', ['order' => $detail, 'shop' => $settings->shop()])->render();
+
+        return response($pdf->fromHtml($html), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-'.$detail->number.'.pdf"',
         ]);
     }
 
