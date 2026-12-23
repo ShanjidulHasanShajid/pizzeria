@@ -110,6 +110,12 @@ it('applies the access matrix', function (?string $role, string $uri, int $statu
     ['staff', '/admin/delivery-zones', 403],
     ['admin', '/admin/delivery-zones', 200],
     ['super_admin', '/admin/delivery-zones', 200],
+    // orders (Phase 13): staff too
+    [null, '/admin/orders', 302],
+    ['customer', '/admin/orders', 403],
+    ['staff', '/admin/orders', 200],
+    ['admin', '/admin/orders', 200],
+    ['super_admin', '/admin/orders', 200],
 ]);
 
 it('sends a guest who opens the admin area to the login page', function (): void {

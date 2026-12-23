@@ -6,6 +6,9 @@
     <p class="hidden text-sm text-muted lg:block">Pizzeria admin</p>
 
     <div class="ml-auto flex items-center gap-3">
+        @can('manage-orders')
+            <livewire:ordering.admin.new-order-alert />
+        @endcan
         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="text-sm font-medium text-brand-700 hover:underline">View site</a>
 
         @php($currentUser = auth()->user())

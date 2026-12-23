@@ -63,7 +63,10 @@
                         <li>
                             @if ($live)
                                 <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif
-                                    class="block rounded-lg px-3 py-2 text-sm {{ $active ? 'bg-white/15 font-semibold text-white' : 'text-white/85 hover:bg-white/10' }}">{{ $label }}</a>
+                                    class="block rounded-lg px-3 py-2 text-sm {{ $active ? 'bg-white/15 font-semibold text-white' : 'text-white/85 hover:bg-white/10' }}">{{ $label }}@if ($route === 'admin.orders.index')
+                                    {{-- The number comes from the NewOrderAlert component in the top bar. --}}
+                                    <span x-cloak x-show="$store.newOrders.pending > 0" x-text="$store.newOrders.pending" aria-label="New orders" class="ml-2 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white"></span>
+                                @endif</a>
                             @else
                                 <span class="block cursor-not-allowed rounded-lg px-3 py-2 text-sm text-white/40" title="Available in a later phase">{{ $label }}</span>
                             @endif
